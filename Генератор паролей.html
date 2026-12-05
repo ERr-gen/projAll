@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор Надежных Паролей</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#EEF2FF',
+                            500: '#6366F1',
+                            600: '#4F46E5',
+                            700: '#4338CA',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom range slider styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 9999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: #6366F1;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -7px;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+            transition: all 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #818CF8;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.8);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800/80 bg-slate-900/50 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-gradient-to-tr from-brand-600 to-indigo-400 text-white rounded-2xl shadow-lg shadow-brand-500/20">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-xl tracking-tight text-white leading-tight">PassGuard</h1>
+                    <p class="text-xs text-slate-400">Генератор надёжных случайных паролей</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Безопасный клиентский генератор
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full flex-grow space-y-6">
+
+        <!-- PASSWORD DISPLAY CARD -->
+        <section class="bg-slate-900/90 rounded-3xl p-6 border border-slate-800 shadow-2xl space-y-4">
+            <div class="relative flex items-center justify-between bg-slate-950 border border-slate-800 rounded-2xl p-4 sm:p-5 overflow-hidden group">
+                
+                <!-- Character Highlighted Password Output -->
+                <div id="password-display" class="font-mono text-lg sm:text-2xl font-bold tracking-wider break-all select-all pr-12 min-h-[36px] flex flex-wrap items-center">
+                    <!-- Dynamic password spans will be rendered here -->
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="generatePassword()" class="p-3 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-all" title="Сгенерировать новый">
+                        <i data-lucide="refresh-cw" id="refresh-icon" class="w-5 h-5 transition-transform duration-300"></i>
+                    </button>
+                    <button onclick="copyToClipboard()" class="px-4 py-3 bg-brand-600 hover:bg-brand-500 text-white font-semibold rounded-xl transition-all flex items-center gap-2 shadow-lg shadow-brand-600/30 active:scale-95">
+                        <i data-lucide="copy" class="w-5 h-5"></i>
+                        <span class="hidden sm:inline">Копировать</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Strength Meter Bar -->
+            <div class="space-y-2 pt-2">
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-slate-400 font-medium">Надёжность пароля: <strong id="strength-label" class="text-white">—</strong></span>
+                    <span class="text-slate-400 font-mono" id="entropy-label">0 бит энтропии</span>
+                </div>
+                <div class="h-2.5 w-full bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-800">
+                    <div id="strength-bar" class="h-full w-0 rounded-full transition-all duration-500 bg-rose-500"></div>
+                </div>
+                <div class="flex justify-between items-center text-xs text-slate-400 pt-1">
+                    <span class="flex items-center gap-1.5">
+                        <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-500"></i>
+                        Примерное время подбора:
+                    </span>
+                    <span id="crack-time" class="font-semibold text-slate-200">мгновенно</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- CONFIGURATION CONTROLS -->
+        <section class="grid grid-cols-1 md:grid-cols-12 gap-6">
+
+            <!-- Controls (Length & Symbol Options) -->
+            <div class="md:col-span-8 bg-slate-900/90 rounded-3xl p-6 border border-slate-800 shadow-xl space-y-6">
+                
+                <!-- Presets -->
+                <div class="space-y-3">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Предустановки</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="applyPreset('max')" id="preset-max" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-700 bg-slate-800 hover:border-brand-500 transition-all text-center truncate">
+                            Макс. защита
+                        </button>
+                        <button onclick="applyPreset('readable')" id="preset-readable" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 transition-all text-center truncate">
+                            Легко прочесть
+                        </button>
+                        <button onclick="applyPreset('pronounce')" id="preset-pronounce" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 transition-all text-center truncate">
+                            Произносимый
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Length Slider -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <label for="length-slider" class="text-sm font-semibold text-slate-200">Длина пароля</label>
+                        <span id="length-val" class="px-3 py-1 bg-brand-500/10 text-brand-400 border border-brand-500/30 rounded-lg font-mono font-bold text-sm">16 символов</span>
+                    </div>
+                    <input type="range" id="length-slider" min="4" max="64" value="16" oninput="updateLengthDisplay(); generatePassword();">
+                    <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                        <span>4</span>
+                        <span>16</span>
+                        <span>32</span>
+                        <span>48</span>
+                        <span>64</span>
+                    </div>
+                </div>
+
+                <!-- Symbol Checkboxes -->
+                <div class="space-y-3">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Используемые символы</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        
+                        <label class="flex items-center gap-3 p-3 bg-slate-950 border border-slate-800 rounded-xl cursor-pointer hover:border-slate-700 transition-all select-none">
+                            <input type="checkbox" id="opt-uppercase" checked onchange="generatePassword()" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 bg-slate-900 border-slate-700">
+                            <span class="text-sm font-medium">Заглавные (A-Z)</span>
+                            <span class="ml-auto font-mono text-xs text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded">ABC</span>
+                        </label>
+
+                        <label class="flex items-center gap-3 p-3 bg-slate-950 border border-slate-800 rounded-xl cursor-pointer hover:border-slate-700 transition-all select-none">
+                            <input type="checkbox" id="opt-lowercase" checked onchange="generatePassword()" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 bg-slate-900 border-slate-700">
+                            <span class="text-sm font-medium">Строчные (a-z)</span>
+                            <span class="ml-auto font-mono text-xs text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">abc</span>
+                        </label>
+
+                        <label class="flex items-center gap-3 p-3 bg-slate-950 border border-slate-800 rounded-xl cursor-pointer hover:border-slate-700 transition-all select-none">
+                            <input type="checkbox" id="opt-numbers" checked onchange="generatePassword()" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 bg-slate-900 border-slate-700">
+                            <span class="text-sm font-medium">Цифры (0-9)</span>
+                            <span class="ml-auto font-mono text-xs text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded">123</span>
+                        </label>
+
+                        <label class="flex items-center gap-3 p-3 bg-slate-950 border border-slate-800 rounded-xl cursor-pointer hover:border-slate-700 transition-all select-none">
+                            <input type="checkbox" id="opt-symbols" checked onchange="generatePassword()" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 bg-slate-900 border-slate-700">
+                            <span class="text-sm font-medium">Спецсимволы</span>
+                            <span class="ml-auto font-mono text-xs text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded">!@#</span>
+                        </label>
+
+                    </div>
+                </div>
+
+                <!-- Exclude Ambiguous Characters -->
+                <div class="pt-2 border-t border-slate-800">
+                    <label class="flex items-center gap-3 cursor-pointer select-none">
+                        <input type="checkbox" id="opt-exclude-ambiguous" onchange="generatePassword()" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 bg-slate-900 border-slate-700">
+                        <span class="text-xs text-slate-400 hover:text-slate-300">Исключить похожие символы <code class="bg-slate-950 px-1 py-0.5 rounded text-slate-300 font-mono">i, l, 1, L, o, 0, O</code></span>
+                    </label>
+                </div>
+
+            </div>
+
+            <!-- History Sidebar -->
+            <div class="md:col-span-4 bg-slate-900/90 rounded-3xl p-6 border border-slate-800 shadow-xl flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                            <i data-lucide="history" class="w-4 h-4 text-brand-500"></i>
+                            История (последние 5)
+                        </h3>
+                        <button onclick="clearHistory()" class="text-[10px] text-slate-400 hover:text-rose-400 transition-colors">Очистить</button>
+                    </div>
+                    <div id="history-list" class="space-y-2">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-xs text-slate-400 space-y-1">
+                    <div class="font-semibold text-slate-300 flex items-center gap-1.5">
+                        <i data-lucide="lock" class="w-3.5 h-3.5 text-brand-400"></i> Подсветка типов:
+                    </div>
+                    <div class="flex flex-wrap gap-2 font-mono text-[11px] pt-1">
+                        <span class="text-purple-400">A-Z</span>
+                        <span class="text-emerald-400">a-z</span>
+                        <span class="text-blue-400">0-9</span>
+                        <span class="text-rose-400">!@#</span>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-emerald-500 text-slate-950 font-bold px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+        <span>Пароль скопирован в буфер!</span>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        const CHAR_SETS = {
+            uppercase: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+            lowercase: 'abcdefghijklmnopqrstuvwxyz',
+            numbers: '0123456789',
+            symbols: '!@#$%^&*()_+-=[]{}|;:,.<>?'
+        };
+
+        const AMBIGUOUS_CHARS = /[il1Lo0O]/g;
+
+        let currentPassword = '';
+        let history = [];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            generatePassword();
+            lucide.createIcons();
+        });
+
+        function updateLengthDisplay() {
+            const val = document.getElementById('length-slider').value;
+            document.getElementById('length-val').innerText = `${val} символов`;
+        }
+
+        function applyPreset(type) {
+            const btnMax = document.getElementById('preset-max');
+            const btnReadable = document.getElementById('preset-readable');
+            const btnPronounce = document.getElementById('preset-pronounce');
+
+            // Reset buttons styling
+            [btnMax, btnReadable, btnPronounce].forEach(b => {
+                b.className = "px-3 py-2 text-xs font-semibold rounded-xl border border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 transition-all text-center truncate";
+            });
+
+            const activeClass = "px-3 py-2 text-xs font-semibold rounded-xl border border-slate-700 bg-slate-800 text-white transition-all text-center truncate shadow-sm";
+
+            if (type === 'max') {
+                btnMax.className = activeClass;
+                document.getElementById('length-slider').value = 20;
+                document.getElementById('opt-uppercase').checked = true;
+                document.getElementById('opt-lowercase').checked = true;
+                document.getElementById('opt-numbers').checked = true;
+                document.getElementById('opt-symbols').checked = true;
+                document.getElementById('opt-exclude-ambiguous').checked = false;
+            } else if (type === 'readable') {
+                btnReadable.className = activeClass;
+                document.getElementById('length-slider').value = 16;
+                document.getElementById('opt-uppercase').checked = true;
+                document.getElementById('opt-lowercase').checked = true;
+                document.getElementById('opt-numbers').checked = true;
+                document.getElementById('opt-symbols').checked = false;
+                document.getElementById('opt-exclude-ambiguous').checked = true;
+            } else if (type === 'pronounce') {
+                btnPronounce.className = activeClass;
+                document.getElementById('length-slider').value = 14;
+                document.getElementById('opt-uppercase').checked = true;
+                document.getElementById('opt-lowercase').checked = true;
+                document.getElementById('opt-numbers').checked = false;
+                document.getElementById('opt-symbols').checked = false;
+                document.getElementById('opt-exclude-ambiguous').checked = true;
+            }
+
+            updateLengthDisplay();
+            generatePassword();
+        }
+
+        function generatePassword() {
+            const length = parseInt(document.getElementById('length-slider').value);
+            const useUpper = document.getElementById('opt-uppercase').checked;
+            const useLower = document.getElementById('opt-lowercase').checked;
+            const useNumbers = document.getElementById('opt-numbers').checked;
+            const useSymbols = document.getElementById('opt-symbols').checked;
+            const excludeAmbiguous = document.getElementById('opt-exclude-ambiguous').checked;
+
+            let charPool = '';
+            if (useUpper) charPool += CHAR_SETS.uppercase;
+            if (useLower) charPool += CHAR_SETS.lowercase;
+            if (useNumbers) charPool += CHAR_SETS.numbers;
+            if (useSymbols) charPool += CHAR_SETS.symbols;
+
+            if (excludeAmbiguous) {
+                charPool = charPool.replace(AMBIGUOUS_CHARS, '');
+            }
+
+            const display = document.getElementById('password-display');
+
+            // Fallback if no checkbox is selected
+            if (!charPool) {
+                display.innerHTML = `<span class="text-rose-400 text-sm font-sans font-normal">Выберите хотя бы один тип символов</span>`;
+                currentPassword = '';
+                updateStrength(0, 0);
+                return;
+            }
+
+            // Cryptographically secure random generation
+            const array = new Uint32Array(length);
+            window.crypto.getRandomValues(array);
+
+            let password = '';
+            for (let i = 0; i < length; i++) {
+                password += charPool[array[i] % charPool.length];
+            }
+
+            currentPassword = password;
+            renderColoredPassword(password);
+            calculateMetrics(password, charPool.length);
+            addToHistory(password);
+
+            // Rotate refresh icon
+            const icon = document.getElementById('refresh-icon');
+            icon.classList.add('rotate-180');
+            setTimeout(() => icon.classList.remove('rotate-180'), 300);
+        }
+
+        function renderColoredPassword(pwd) {
+            const container = document.getElementById('password-display');
+            container.innerHTML = pwd.split('').map(ch => {
+                let colorClass = 'text-slate-100';
+                if (CHAR_SETS.uppercase.includes(ch)) colorClass = 'text-purple-400';
+                else if (CHAR_SETS.lowercase.includes(ch)) colorClass = 'text-emerald-400';
+                else if (CHAR_SETS.numbers.includes(ch)) colorClass = 'text-blue-400';
+                else if (CHAR_SETS.symbols.includes(ch)) colorClass = 'text-rose-400';
+
+                return `<span class="${colorClass}">${escapeHtml(ch)}</span>`;
+            }).join('');
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function calculateMetrics(pwd, poolSize) {
+            if (!pwd || poolSize === 0) return;
+
+            // Shannon entropy calculation
+            const entropy = Math.floor(pwd.length * Math.log2(poolSize));
+
+            // Estimate crack time assuming 10 billion guesses per second
+            const combinations = Math.pow(poolSize, pwd.length);
+            const seconds = combinations / 1e10;
+
+            let timeStr = 'мгновенно';
+            if (seconds > 315360000000) timeStr = 'миллиарды лет';
+            else if (seconds > 31536000) timeStr = `${Math.floor(seconds / 31536000)} лет`;
+            else if (seconds > 86400) timeStr = `${Math.floor(seconds / 86400)} дней`;
+            else if (seconds > 3600) timeStr = `${Math.floor(seconds / 3600)} часов`;
+            else if (seconds > 60) timeStr = `${Math.floor(seconds / 60)} минут`;
+            else if (seconds > 1) timeStr = `${Math.floor(seconds)} сек`;
+
+            updateStrength(entropy, timeStr);
+        }
+
+        function updateStrength(entropy, crackTimeStr) {
+            const label = document.getElementById('strength-label');
+            const entropyLabel = document.getElementById('entropy-label');
+            const bar = document.getElementById('strength-bar');
+            const crackTime = document.getElementById('crack-time');
+
+            entropyLabel.innerText = `${entropy} бит entropy`;
+            crackTime.innerText = crackTimeStr;
+
+            let percentage = Math.min(100, Math.max(5, (entropy / 100) * 100));
+            bar.style.width = `${percentage}%`;
+
+            if (entropy < 35) {
+                label.innerText = 'Слабый';
+                label.className = 'text-rose-400 font-bold';
+                bar.className = 'h-full rounded-full transition-all duration-500 bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.5)]';
+            } else if (entropy < 60) {
+                label.innerText = 'Средний';
+                label.className = 'text-amber-400 font-bold';
+                bar.className = 'h-full rounded-full transition-all duration-500 bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.5)]';
+            } else if (entropy < 80) {
+                label.innerText = 'Сильный';
+                label.className = 'text-emerald-400 font-bold';
+                bar.className = 'h-full rounded-full transition-all duration-500 bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]';
+            } else {
+                label.innerText = 'Максимальный';
+                label.className = 'text-indigo-400 font-bold';
+                bar.className = 'h-full rounded-full transition-all duration-500 bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.5)]';
+            }
+        }
+
+        function copyToClipboard(textToCopy = null) {
+            const text = textToCopy || currentPassword;
+            if (!text) return;
+
+            document.addEventListener('copy', function(e) {
+                e.clipboardData.setData('text/plain', text);
+                e.preventDefault();
+            }, { once: true });
+
+            document.execCommand('copy');
+            showToast();
+        }
+
+        function showToast() {
+            const toast = document.getElementById('toast');
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        function addToHistory(pwd) {
+            if (!pwd || history.includes(pwd)) return;
+            history.unshift(pwd);
+            if (history.length > 5) history.pop();
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            if (history.length === 0) {
+                list.innerHTML = `<div class="text-xs text-slate-400 italic">История пуста</div>`;
+                return;
+            }
+
+            list.innerHTML = history.map(item => `
+                <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800/80 group">
+                    <span class="font-mono text-xs text-slate-300 truncate max-w-[140px]">${escapeHtml(item)}</span>
+                    <button onclick="copyToClipboard('${escapeHtml(item)}')" class="p-1 text-slate-400 hover:text-brand-400 transition-colors" title="Копировать этот пароль">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function clearHistory() {
+            history = [];
+            renderHistory();
+        }
+    </script>
+</body>
+</html>

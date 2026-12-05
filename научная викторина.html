@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Научная викторина: Путешествие знаний</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        spaceBg: '#090d16',
+                        cardBg: '#131b2e',
+                        accentGlow: '#38bdf8',
+                        accentPurple: '#a855f7'
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        .glow-box {
+            box-shadow: 0 0 25px rgba(56, 189, 248, 0.15);
+        }
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.05); }
+        }
+        .animate-pulse-slow {
+            animation: pulse-slow 8s infinite ease-in-out;
+        }
+        @keyframes float-star {
+            0% { transform: translateY(0px) rotate(0deg); opacity: 0.2; }
+            50% { transform: translateY(-20px) rotate(180deg); opacity: 0.8; }
+            100% { transform: translateY(0px) rotate(360deg); opacity: 0.2; }
+        }
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: float-star linear infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative selection:bg-sky-500 selection:text-white">
+
+    <!-- Background Starfield Animation Container -->
+    <div id="starfield" class="absolute inset-0 overflow-hidden pointer-events-none z-0"></div>
+
+    <!-- Nebula Glow Orbs -->
+    <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-purple-900/20 rounded-full blur-3xl pointer-events-none animate-pulse-slow z-0"></div>
+    <div class="absolute bottom-1/3 right-1/4 w-80 h-80 bg-sky-900/20 rounded-full blur-3xl pointer-events-none animate-pulse-slow z-0" style="animation-delay: 3s;"></div>
+
+    <!-- Header Section -->
+    <header class="relative z-10 w-full py-5 px-4 text-center border-b border-slate-800/60 backdrop-blur-md bg-spaceBg/60">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-wider bg-gradient-to-r from-sky-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">
+            🚀 НАУЧНАЯ ВИКТОРИНА (1-4 КЛАССЫ)
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">Проверь свои знания по увлекательным школьным предметам</p>
+    </header>
+
+    <!-- Main Content Area: Responsive Grid (Sidebar Left, Quiz Right) -->
+    <main class="relative z-10 flex-grow max-w-6xl mx-auto w-full px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Sidebar: Statistics & Scoreboard -->
+        <aside class="lg:col-span-4 bg-cardBg/80 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-6 shadow-2xl relative overflow-hidden flex flex-col gap-5">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-sky-500 to-purple-500"></div>
+            
+            <div>
+                <span class="text-xs uppercase tracking-widest text-slate-400 font-semibold">Игровая статистика</span>
+                <div class="flex items-baseline justify-between mt-2">
+                    <span class="text-sm text-slate-300">Текущие баллы:</span>
+                    <span id="scoreDisplay" class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-300 to-white">0</span>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-800/80 pt-4">
+                <div class="flex justify-between text-xs text-slate-400 mb-1">
+                    <span>Пройдено вопросов:</span>
+                    <span id="progressText" class="font-semibold text-sky-300">0 / 25</span>
+                </div>
+                <!-- Progress Bar -->
+                <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                    <div id="progressBar" class="bg-gradient-to-r from-sky-500 to-purple-500 h-2 transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Rules Card -->
+            <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-3 text-xs text-slate-400 leading-relaxed">
+                <span class="font-semibold text-slate-300 block mb-1">Правила игры:</span>
+                • Верный ответ: <span class="text-emerald-400 font-semibold">+1 балл</span><br>
+                • Ошибка: <span class="text-rose-400 font-semibold">-1 балл</span><br>
+                • Всего доступно 25 вопросов для юных исследователей!
+            </div>
+
+            <button id="restartBtn" class="w-full py-2.5 px-4 text-xs font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/30 rounded-xl hover:bg-sky-500/20 transition-all cursor-pointer flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Начать викторину заново
+            </button>
+        </aside>
+
+        <!-- Right Section: Quiz Block -->
+        <section class="lg:col-span-8 bg-cardBg/80 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[420px]">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-500 to-sky-500"></div>
+
+            <!-- Quiz Active Screen -->
+            <div id="quizScreen" class="flex flex-col flex-grow justify-between">
+                <div>
+                    <!-- Question Header & Tag -->
+                    <div class="flex items-center justify-between mb-4">
+                        <span id="questionCounterText" class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Вопрос 1 из 25</span>
+                        <span id="questionTag" class="text-xs font-semibold px-3 py-1 rounded-full bg-sky-500/10 text-sky-300 border border-sky-500/25">
+                            Астрономия
+                        </span>
+                    </div>
+
+                    <!-- Question Text -->
+                    <h2 id="questionText" class="text-lg sm:text-xl font-semibold text-slate-100 mb-6 leading-relaxed">
+                        Загрузка вопроса...
+                    </h2>
+
+                    <!-- Answer Options Container -->
+                    <div id="optionsContainer" class="grid grid-cols-1 gap-3 mb-6">
+                        <!-- Options injected dynamically via JS -->
+                    </div>
+                </div>
+
+                <!-- Feedback / Next Button Area -->
+                <div class="flex items-center justify-between border-t border-slate-800/80 pt-4 mt-auto">
+                    <div id="feedbackText" class="text-xs sm:text-sm font-medium min-h-[1.5rem]"></div>
+                    <button id="nextBtn" class="hidden px-6 py-2.5 bg-gradient-to-r from-sky-500 to-purple-600 text-white text-sm font-bold rounded-xl hover:opacity-90 transition-all cursor-pointer shadow-lg glow-box">
+                        Следующий вопрос ➔
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quiz Completion Screen (Hidden by default) -->
+            <div id="completionScreen" class="hidden flex-col items-center justify-center text-center py-12 flex-grow">
+                <div class="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mb-4 text-2xl border border-emerald-500/30">
+                    🏆
+                </div>
+                <h3 class="text-2xl font-bold text-white mb-2">Викторина завершена!</h3>
+                <p id="finalScoreText" class="text-slate-300 text-sm sm:text-base mb-6">Вы набрали 0 баллов из 25 возможных.</p>
+                <button onclick="restartQuiz()" class="px-6 py-3 bg-gradient-to-r from-sky-500 to-purple-600 text-white font-bold rounded-xl hover:opacity-90 transition-all cursor-pointer shadow-lg">
+                    Пройти снова
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 w-full py-4 text-center text-xs text-slate-500 border-t border-slate-800/60 bg-spaceBg/60">
+        Школьная наука для учеников начальных классов • 2026
+    </footer>
+
+    <!-- JavaScript Application Code -->
+    <script>
+        // Database of 25+ questions spanning Chemistry, Mathematics, Physics, Biology, Astronomy, and Geography for Grades 1-4
+        const quizQuestions = [
+            // Астрономия
+            {
+                subject: "Астрономия",
+                color: "bg-purple-500/10 text-purple-300 border-purple-500/25",
+                question: "Какая планета нашей Солнечной системы находится ближе всего к Солнцу?",
+                options: [
+                    { text: "Меркурий", isCorrect: true },
+                    { text: "Земля", isCorrect: false },
+                    { text: "Марс", isCorrect: false },
+                    { text: "Юпитер", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Астрономия",
+                color: "bg-purple-500/10 text-purple-300 border-purple-500/25",
+                question: "Как называется естественный спутник нашей планеты Земля?",
+                options: [
+                    { text: "Солнце", isCorrect: false },
+                    { text: "Луна", isCorrect: true },
+                    { text: "Фобос", isCorrect: false },
+                    { text: "Комета", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Астрономия",
+                color: "bg-purple-500/10 text-purple-300 border-purple-500/25",
+                question: "Какая планета известна как «красная планета» из-за цвета своего грунта?",
+                options: [
+                    { text: "Венера", isCorrect: false },
+                    { text: "Марс", isCorrect: true },
+                    { text: "Сатурн", isCorrect: false },
+                    { text: "Уран", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Астрономия",
+                color: "bg-purple-500/10 text-purple-300 border-purple-500/25",
+                question: "Что такое Солнце?",
+                options: [
+                    { text: "Огромная звезда", isCorrect: true },
+                    { text: "Каменистая планета", isCorrect: false },
+                    { text: "Холодный астероид", isCorrect: false },
+                    { text: "Искусственный спутник", isCorrect: false }
+                ]
+            },
+
+            // Физика
+            {
+                subject: "Физика",
+                color: "bg-sky-500/10 text-sky-300 border-sky-500/25",
+                question: "В какое агрегатное состояние превращается вода при температуре ниже 0 градусов Цельсия?",
+                options: [
+                    { text: "В пар", isCorrect: false },
+                    { text: "В твердый лед", isCorrect: true },
+                    { text: "В кисель", isCorrect: false },
+                    { text: "В газ", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Физика",
+                color: "bg-sky-500/10 text-sky-300 border-sky-500/25",
+                question: "Какая сила удерживает нас и все предметы на поверхности Земли, не давая им улететь в космос?",
+                options: [
+                    { text: "Сила магнита", isCorrect: false },
+                    { text: "Сила трения", isCorrect: false },
+                    { text: "Сила всемирного тяготения (гравитация)", isCorrect: true },
+                    { text: "Сила ветра", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Физика",
+                color: "bg-sky-500/10 text-sky-300 border-sky-500/25",
+                question: "Что происходит с водой, когда она сильно нагревается на плите и закипает?",
+                options: [
+                    { text: "Она превращается в пар", isCorrect: true },
+                    { text: "Она превращается в лед", isCorrect: false },
+                    { text: "Она становится желе", isCorrect: false },
+                    { text: "Ничего не происходит", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Физика",
+                color: "bg-sky-500/10 text-sky-300 border-sky-500/25",
+                question: "Какой предмет притягивает к себе железные скрепки и гвозди?",
+                options: [
+                    { text: "Деревянная линейка", isCorrect: false },
+                    { text: "Магнит", isCorrect: true },
+                    { text: "Бумажный лист", isCorrect: false },
+                    { text: "Резиновый ластик", isCorrect: false }
+                ]
+            },
+
+            // Химия
+            {
+                subject: "Химия",
+                color: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
+                question: "Какой газ необходим всем людям и животным для дыхания?",
+                options: [
+                    { text: "Кислород", isCorrect: true },
+                    { text: "Углекислый газ", isCorrect: false },
+                    { text: "Гелий", isCorrect: false },
+                    { text: "Азот", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Химия",
+                color: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
+                question: "Какая жидкость в чистом виде не имеет ни цвета, ни вкуса, ни запаха?",
+                options: [
+                    { text: "Молоко", isCorrect: false },
+                    { text: "Вода", isCorrect: true },
+                    { text: "Лимонад", isCorrect: false },
+                    { text: "Сок", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Химия",
+                color: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
+                question: "Если добавить сахар в чашку с чаем и размешать, что произойдет с сахаром?",
+                options: [
+                    { text: "Он полностью растворится", isCorrect: true },
+                    { text: "Он превратится в камень", isCorrect: false },
+                    { text: "Он улетит в воздух", isCorrect: false },
+                    { text: "Он станет синим", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Химия",
+                color: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
+                question: "Какой популярный минерал мы каждый день добавляем в суп и еду для вкуса?",
+                options: [
+                    { text: "Песок", isCorrect: false },
+                    { text: "Поваренная соль", isCorrect: true },
+                    { text: "Уголь", isCorrect: false },
+                    { text: "Глина", isCorrect: false }
+                ]
+            },
+
+            // Биология
+            {
+                subject: "Биология",
+                color: "bg-emerald-600/10 text-emerald-400 border-emerald-600/25",
+                question: "Что растения используют для питания и создания кислорода под действием солнечного света?",
+                options: [
+                    { text: "Фотосинтез в листьях", isCorrect: true },
+                    { text: "Сон ночью", isCorrect: false },
+                    { text: "Поедание насекомых", isCorrect: false },
+                    { text: "Питье сока из стакана", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Биология",
+                color: "bg-emerald-600/10 text-emerald-400 border-emerald-600/25",
+                question: "Какой орган человека отвечает за перекачку крови по всему телу?",
+                options: [
+                    { text: "Сердце", isCorrect: true },
+                    { text: "Желудок", isCorrect: false },
+                    { text: "Легкие", isCorrect: false },
+                    { text: "Печень", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Биология",
+                color: "bg-emerald-600/10 text-emerald-400 border-emerald-600/25",
+                question: "Какое животное строитки плотины на реках и имеет широкий плоский хвост?",
+                options: [
+                    { text: "Бобр", isCorrect: true },
+                    { text: "Медведь", isCorrect: false },
+                    { text: "Лиса", isCorrect: false },
+                    { text: "Волк", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Биология",
+                color: "bg-emerald-600/10 text-emerald-400 border-emerald-600/25",
+                question: "Какая часть дерева находится под землей и впитывает влагу?",
+                options: [
+                    { text: "Корень", isCorrect: true },
+                    { text: "Крона", isCorrect: false },
+                    { text: "Лист", isCorrect: false },
+                    { text: "Цветок", isCorrect: false }
+                ]
+            },
+
+            // Математика
+            {
+                subject: "Математика",
+                color: "bg-amber-500/10 text-amber-300 border-amber-500/25",
+                question: "Сколько будет 7 умножить на 8?",
+                options: [
+                    { text: "54", isCorrect: false },
+                    { text: "56", isCorrect: true },
+                    { text: "49", isCorrect: false },
+                    { text: "63", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Математика",
+                color: "bg-amber-500/10 text-amber-300 border-amber-500/25",
+                question: "Как называется геометрическая фигура, у которой ровно 3 стороны и 3 угла?",
+                options: [
+                    { text: "Треугольник", isCorrect: true },
+                    { text: "Квадрат", isCorrect: false },
+                    { text: "Прямоугольник", isCorrect: false },
+                    { text: "Круг", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Математика",
+                color: "bg-amber-500/10 text-amber-300 border-amber-500/25",
+                question: "У Маши было 15 яблок, 4 она отдала брату. Сколько яблок осталось у Маши?",
+                options: [
+                    { text: "10", isCorrect: false },
+                    { text: "11", isCorrect: true },
+                    { text: "12", isCorrect: false },
+                    { text: "9", isCorrect: false }
+                ]
+            },
+            {
+                subject: "Математика",
+                color: "bg-amber-500/10 text-amber-300 border-amber-500/25",
+                question: "Сколько минут в одном полном часе?",
+                options: [
+                    { text: "30 минут", isCorrect: false },
+                    { text: "60 минут", isCorrect: true },
+                    { text: "100 минут", isCorrect: false },
+                    { text: "24 минуты", isCorrect: false }
+                ]
+            },
+
+            // География
+            {
+                subject: "География",
+                color: "bg-blue-500/10 text-blue-300 border-blue-500/25",
+                question: "Как называется модель нашей планеты Земля в уменьшенном виде?",
+                options: [
+                    { text: "Глобус", isCorrect: true },
+                    { text: "Компас", isCorrect: false },
+                    { text: "Термометр", isCorrect: false },
+                    { text: "Бинокль", isCorrect: false }
+                ]
+            },
+            {
+                subject: "География",
+                color: "bg-blue-500/10 text-blue-300 border-blue-500/25",
+                question: "Какой океан является самым большим и глубоким на Земле?",
+                options: [
+                    { text: "Тихий океан", isCorrect: true },
+                    { text: "Северный Ледовитый океан", isCorrect: false },
+                    { text: "Индийский океан", isCorrect: false },
+                    { text: "Атлантический океан", isCorrect: false }
+                ]
+            },
+            {
+                subject: "География",
+                color: "bg-blue-500/10 text-blue-300 border-blue-500/25",
+                question: "Какой прибор помогает путешественникам находить стороны света и всегда показывает на север?",
+                options: [
+                    { text: "Компас", isCorrect: true },
+                    { text: "Барометр", isCorrect: false },
+                    { text: "Линейка", isCorrect: false },
+                    { text: "Часы", isCorrect: false }
+                ]
+            },
+            {
+                subject: "География",
+                color: "bg-blue-500/10 text-blue-300 border-blue-500/25",
+                question: "Что на географических картах и глобусах обычно обозначается голубым или синим цветом?",
+                options: [
+                    { text: "Горы и вулканы", isCorrect: false },
+                    { text: "Воду (моря, океаны, реки)", isCorrect: true },
+                    { text: "Песчаные пустыни", isCorrect: false },
+                    { text: "Густые леса", isCorrect: false }
+                ]
+            },
+            {
+                subject: "География",
+                color: "bg-blue-500/10 text-blue-300 border-blue-500/25",
+                question: "Как называется самый большой по площади материк на нашей планете?",
+                options: [
+                    { text: "Евразия", isCorrect: true },
+                    { text: "Африка", isCorrect: false },
+                    { text: "Австралия", isCorrect: false },
+                    { text: "Антарктида", isCorrect: false }
+                ]
+            }
+        ];
+
+        console.assert(quizQuestions.length >= 25, "Количество вопросов должно быть не менее 25");
+
+        // Application State
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answeredCurrent = false;
+
+        // DOM Elements
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const progressText = document.getElementById('progressText');
+        const progressBar = document.getElementById('progressBar');
+        const questionCounterText = document.getElementById('questionCounterText');
+        const questionTag = document.getElementById('questionTag');
+        const questionText = document.getElementById('questionText');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const feedbackText = document.getElementById('feedbackText');
+        const nextBtn = document.getElementById('nextBtn');
+        const quizScreen = document.getElementById('quizScreen');
+        const completionScreen = document.getElementById('completionScreen');
+        const finalScoreText = document.getElementById('finalScoreText');
+        const restartBtn = document.getElementById('restartBtn');
+
+        // Shuffle options for randomness
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Initialize Quiz
+        function loadQuestion() {
+            if (currentQuestionIndex >= quizQuestions.length) {
+                showCompletion();
+                return;
+            }
+
+            answeredCurrent = false;
+            feedbackText.textContent = "";
+            nextBtn.classList.add('hidden');
+
+            const q = quizQuestions[currentQuestionIndex];
+            questionCounterText.textContent = `Вопрос ${currentQuestionIndex + 1} из ${quizQuestions.length}`;
+            questionTag.textContent = q.subject;
+            questionTag.className = `text-xs font-semibold px-3 py-1 rounded-full border transition-all ${q.color}`;
+            questionText.textContent = q.question;
+
+            // Update Sidebar stats
+            scoreDisplay.textContent = score;
+            progressText.textContent = `${currentQuestionIndex} / ${quizQuestions.length}`;
+            const progressPercent = (currentQuestionIndex / quizQuestions.length) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+
+            // Render options
+            optionsContainer.innerHTML = "";
+            // Create a deep copy of options to shuffle safely
+            const shuffledOptions = shuffleArray([...q.options]);
+
+            shuffledOptions.forEach((option) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/80 transition-all text-slate-200 text-sm sm:text-base font-medium cursor-pointer flex items-center justify-between group";
+                
+                const spanText = document.createElement('span');
+                spanText.textContent = option.text;
+                btn.appendChild(spanText);
+
+                btn.addEventListener('click', () => handleOptionClick(option, btn));
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // Handle selection
+        function handleOptionClick(selectedOption, clickedButton) {
+            if (answeredCurrent) return;
+            answeredCurrent = true;
+
+            const buttons = optionsContainer.querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true);
+
+            const currentQ = quizQuestions[currentQuestionIndex];
+
+            if (selectedOption.isCorrect) {
+                score += 1;
+                clickedButton.className = "w-full text-left p-4 rounded-xl bg-emerald-500/20 border border-emerald-500 text-emerald-200 text-sm sm:text-base font-medium flex items-center justify-between";
+                feedbackText.textContent = "✨ Верно! +1 балл";
+                feedbackText.className = "text-xs sm:text-sm font-medium text-emerald-400";
+            } else {
+                score -= 1;
+                clickedButton.className = "w-full text-left p-4 rounded-xl bg-rose-500/20 border border-rose-500 text-rose-200 text-sm sm:text-base font-medium flex items-center justify-between";
+                feedbackText.textContent = "❌ Неверно! -1 балл";
+                feedbackText.className = "text-xs sm:text-sm font-medium text-rose-400";
+
+                // Highlight correct option
+                buttons.forEach(b => {
+                    if (b.textContent.trim() === currentQ.options.find(o => o.isCorrect).text.trim()) {
+                        b.className = "w-full text-left p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/50 text-emerald-300 text-sm sm:text-base font-medium flex items-center justify-between";
+                    }
+                });
+            }
+
+            scoreDisplay.textContent = score;
+            nextBtn.classList.remove('hidden');
+        }
+
+        // Next button click
+        nextBtn.addEventListener('click', () => {
+            currentQuestionIndex++;
+            loadQuestion();
+        });
+
+        // Show completion screen
+        function showCompletion() {
+            quizScreen.classList.add('hidden');
+            completionScreen.classList.remove('hidden');
+            completionScreen.classList.add('flex');
+            finalScoreText.textContent = `Вы набрали ${score} баллов по итогам викторины!`;
+            progressText.textContent = `${quizQuestions.length} / ${quizQuestions.length}`;
+            progressBar.style.width = "100%";
+            scoreDisplay.textContent = score;
+        }
+
+        // Restart Quiz
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            completionScreen.classList.add('hidden');
+            completionScreen.classList.remove('flex');
+            quizScreen.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        restartBtn.addEventListener('click', restartQuiz);
+
+        // Initialize Background Starfield
+        function createStarfield() {
+            const starfieldEl = document.getElementById('starfield');
+            const starCount = 40;
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 2.5 + 1;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.top = `${Math.random() * 100}%`;
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.animationDuration = `${Math.random() * 6 + 4}s`;
+                star.style.animationDelay = `${Math.random() * 5}s`;
+                starfieldEl.appendChild(star);
+            }
+        }
+
+        // Run on load
+        window.onload = function() {
+            createStarfield();
+            loadQuestion();
+        };
+    </script>
+</body>
+</html>
+```
+eof
+
+I have successfully generated the single-file HTML science quiz application with 25+ questions tailored for grades 1-4, a left-hand scoreboard and statistics panel, and a right-hand interactive quiz interface featuring real-time score updates (+1 for correct answers, -1 for incorrect answers).

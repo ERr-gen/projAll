@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ru" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Школьная RPG: Битва Знаний (1-5 класс)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Press Start 2P & VT323 for Pixel/RPG Vibe -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Rubik', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        .font-pixel {
+            font-family: 'Press Start 2P', cursive;
+        }
+        
+        /* Damage / Shake Animation */
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            20% { transform: translate(-8px, 5px) rotate(-2deg); }
+            40% { transform: translate(8px, -5px) rotate(2deg); }
+            60% { transform: translate(-5px, -3px) rotate(-1deg); }
+            80% { transform: translate(5px, 3px) rotate(1deg); }
+        }
+        .animate-shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* Attack Splash Anim */
+        @keyframes attackPlayer {
+            0% { transform: translateX(0); }
+            50% { transform: translateX(40px) scale(1.1); }
+            100% { transform: translateX(0); }
+        }
+        .anim-attack-player {
+            animation: attackPlayer 0.35s ease-in-out;
+        }
+
+        @keyframes attackEnemy {
+            0% { transform: translateX(0); }
+            50% { transform: translateX(-40px) scale(1.1); }
+            100% { transform: translateX(0); }
+        }
+        .anim-attack-enemy {
+            animation: attackEnemy 0.35s ease-in-out;
+        }
+
+        /* Floating Damage Text */
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-40px) scale(1.3); }
+        }
+        .float-damage {
+            animation: floatUp 0.8s ease-out forwards;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3b82f6;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col justify-between overflow-x-hidden selection:bg-purple-500 selection:text-white">
+
+    <!-- TOP NAV BAR -->
+    <header class="w-full bg-slate-900 border-b border-slate-800 py-3 px-4 flex justify-between items-center z-10 shadow-lg">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-tr from-indigo-600 to-purple-600 p-2.5 rounded-xl text-white shadow-md">
+                <i class="fa-solid fa-gamepad text-xl"></i>
+            </div>
+            <div>
+                <h1 class="font-pixel text-xs sm:text-sm text-yellow-400">KNOWLEDGE RPG</h1>
+                <p class="text-xs text-slate-400">Битва со школьными предметами (1-5 класс)</p>
+            </div>
+        </div>
+
+        <button id="sound-btn" onclick="toggleSound()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 flex items-center gap-2 transition">
+            <i id="sound-icon" class="fa-solid fa-volume-high text-emerald-400"></i>
+            <span id="sound-text" class="hidden sm:inline">Звук: ВКЛ</span>
+        </button>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main id="app-container" class="flex-1 max-w-6xl w-full mx-auto p-4 flex flex-col justify-center items-center">
+
+        <!-- ==================== MENU SCREEN ==================== -->
+        <section id="screen-menu" class="w-full max-w-3xl bg-slate-900/90 border-2 border-indigo-500/40 rounded-3xl p-6 md:p-8 shadow-2xl backdrop-blur-md">
+            
+            <div class="text-center mb-8">
+                <span class="inline-block px-3 py-1 bg-indigo-500/10 border border-indigo-500/30 rounded-full text-indigo-400 text-xs font-bold uppercase tracking-wider mb-2">Арена Знаний</span>
+                <h2 class="text-2xl sm:text-4xl font-extrabold text-white">Выбери Врага и Сложность</h2>
+                <p class="text-slate-400 text-sm mt-1">Одолей монстров-предметов правильными ответами!</p>
+            </div>
+
+            <!-- STEP 1: SELECT ENEMY SUBJECT -->
+            <div class="mb-8">
+                <label class="block text-xs font-pixel text-indigo-300 mb-4 uppercase">1. Выбери монстра-предмета:</label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="enemies-selector">
+                    <!-- Cards rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- STEP 2: SELECT DIFFICULTY -->
+            <div class="mb-8">
+                <label class="block text-xs font-pixel text-indigo-300 mb-4 uppercase">2. Сложность сражения:</label>
+                <div class="grid grid-cols-3 gap-3">
+                    <button onclick="selectDifficulty('easy')" id="diff-easy" class="diff-card p-3 sm:p-4 rounded-xl border-2 border-emerald-500/40 bg-emerald-950/20 hover:bg-emerald-900/30 text-center transition cursor-pointer">
+                        <div class="text-emerald-400 font-bold text-sm sm:text-base mb-1">Легкая</div>
+                        <div class="text-[11px] text-slate-400">Игрок: 100 HP<br>Урон: 35</div>
+                    </button>
+                    <button onclick="selectDifficulty('normal')" id="diff-normal" class="diff-card p-3 sm:p-4 rounded-xl border-2 border-amber-500/40 bg-amber-950/20 hover:bg-amber-900/30 text-center transition cursor-pointer">
+                        <div class="text-amber-400 font-bold text-sm sm:text-base mb-1">Средняя</div>
+                        <div class="text-[11px] text-slate-400">Игрок: 70 HP<br>Урон: 25</div>
+                    </button>
+                    <button onclick="selectDifficulty('hard')" id="diff-hard" class="diff-card p-3 sm:p-4 rounded-xl border-2 border-rose-500/40 bg-rose-950/20 hover:bg-rose-900/30 text-center transition cursor-pointer">
+                        <div class="text-rose-400 font-bold text-sm sm:text-base mb-1">Хардкор</div>
+                        <div class="text-[11px] text-slate-400">Игрок: 50 HP<br>Урон: 15</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- START BUTTON -->
+            <div class="flex justify-center">
+                <button onclick="startBattle()" class="w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-yellow-500 via-amber-500 to-orange-500 hover:from-yellow-400 hover:to-orange-400 text-slate-950 font-black text-lg rounded-2xl shadow-xl shadow-amber-500/20 transform hover:-translate-y-1 transition active:translate-y-0 flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-swords text-xl"></i>
+                    <span>В БОЙ!</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== BATTLE SCREEN ==================== -->
+        <section id="screen-battle" class="hidden w-full flex flex-col gap-4">
+            
+            <!-- TOP STATS BAR (PLAYER HP & ROUND INFO) -->
+            <div class="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-center gap-4 shadow-xl">
+                <!-- PLAYER HP -->
+                <div class="flex items-center gap-3 w-full sm:w-1/2">
+                    <div class="w-12 h-12 rounded-xl bg-indigo-600/30 border border-indigo-500/50 flex items-center justify-center text-indigo-400 text-2xl shadow-inner">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-bold text-sm text-slate-200">Здоровье Игрока</span>
+                            <span id="player-hp-text" class="font-pixel text-xs text-indigo-400">100 / 100</span>
+                        </div>
+                        <div class="w-full h-4 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                            <div id="player-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300 w-full"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BATTLE INFO -->
+                <div class="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto border-t sm:border-t-0 border-slate-800 pt-2 sm:pt-0">
+                    <div class="text-right">
+                        <div class="text-[10px] uppercase font-pixel text-slate-500">Сложность</div>
+                        <div id="battle-diff-label" class="text-xs font-bold text-amber-400">Средняя</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[10px] uppercase font-pixel text-slate-500">Раунд</div>
+                        <div id="battle-round-label" class="text-xs font-bold text-indigo-400">1 / 10</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BATTLEFIELD ARENA (LEFT: QUESTION | RIGHT: ENEMY MONSTER) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                
+                <!-- LEFT: QUESTION & ANSWERS BLOCK (7 cols) -->
+                <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-6 flex flex-col justify-between shadow-2xl relative">
+                    <div>
+                        <!-- Question Header Tag -->
+                        <div class="flex justify-between items-center mb-4">
+                            <span id="question-subject-tag" class="px-3 py-1 bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-xs font-bold rounded-lg">
+                                Математика (3-4 класс)
+                            </span>
+                            <span class="text-xs text-slate-400 font-pixel">Вопрос</span>
+                        </div>
+
+                        <!-- Question Text -->
+                        <h3 id="question-text" class="text-lg sm:text-xl font-bold text-white mb-6 leading-relaxed min-h-[60px]">
+                            Загрузка вопроса...
+                        </h3>
+                    </div>
+
+                    <!-- Answer Options (4 buttons) -->
+                    <div id="answers-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Battle Log Footer -->
+                    <div id="battle-log" class="mt-4 p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 min-h-[42px] flex items-center gap-2">
+                        <i class="fa-solid fa-scroll text-indigo-400"></i>
+                        <span id="log-text">Выберите правильный ответ для атаки врага!</span>
+                    </div>
+                </div>
+
+                <!-- RIGHT: ENEMY DISPLAY ARENA (5 cols) -->
+                <div id="enemy-arena" class="lg:col-span-5 bg-gradient-to-b from-slate-900 to-indigo-950/50 border border-slate-800 rounded-3xl p-6 flex flex-col items-center justify-between shadow-2xl relative overflow-hidden">
+                    
+                    <!-- Floating Damage Indicator Canvas/Overlay -->
+                    <div id="floating-damage-container" class="absolute inset-0 pointer-events-none z-30 flex items-center justify-center"></div>
+
+                    <!-- Enemy Avatar Display -->
+                    <div class="relative my-4 flex flex-col items-center justify-center flex-1">
+                        <!-- Glow Effect -->
+                        <div id="enemy-glow" class="absolute w-48 h-48 bg-purple-500/20 rounded-full blur-3xl -z-10"></div>
+                        
+                        <!-- Monster SVG Graphic -->
+                        <div id="enemy-sprite" class="w-40 h-40 sm:w-48 sm:h-48 transition-transform duration-200 flex items-center justify-center">
+                            <!-- Dynamically injected SVG -->
+                        </div>
+                    </div>
+
+                    <!-- Enemy Info Card -->
+                    <div class="w-full bg-slate-950/80 border border-slate-800 rounded-2xl p-4 flex flex-col items-center z-10 shadow-lg">
+                        <h4 id="enemy-name" class="font-pixel text-xs sm:text-sm text-purple-300 mb-1 text-center">Древний Математик</h4>
+                        <div class="text-[11px] text-slate-400 mb-2" id="enemy-subject-name">Предмет: Математика</div>
+
+                        <!-- Enemy HP Bar -->
+                        <div class="w-full">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-[10px] font-pixel text-slate-400">HP ВРАГА</span>
+                                <span id="enemy-hp-text" class="font-pixel text-xs text-rose-400">100 / 100</span>
+                            </div>
+                            <div class="w-full h-3.5 bg-slate-900 rounded-full overflow-hidden p-0.5 border border-slate-800">
+                                <div id="enemy-hp-bar" class="h-full bg-gradient-to-r from-rose-500 to-pink-500 rounded-full transition-all duration-300 w-full"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ==================== VICTORY SCREEN ==================== -->
+        <section id="screen-victory" class="hidden w-full max-w-lg bg-slate-900 border-2 border-emerald-500/50 rounded-3xl p-8 text-center shadow-2xl backdrop-blur-md animate-fade-in">
+            <div class="w-20 h-20 bg-emerald-500/20 border-2 border-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4 text-emerald-400 text-4xl shadow-lg shadow-emerald-500/20">
+                <i class="fa-solid fa-trophy animate-bounce"></i>
+            </div>
+            <h2 class="text-3xl font-extrabold text-white mb-2">ПОБЕДА!</h2>
+            <p class="text-slate-300 text-sm mb-6">Вы успешно победили монстра предмета и доказали свои знания!</p>
+
+            <div class="bg-slate-950 rounded-2xl p-4 border border-slate-800 mb-6 space-y-2 text-xs">
+                <div class="flex justify-between text-slate-400">
+                    <span>Побежденный враг:</span>
+                    <span id="vic-enemy-name" class="font-bold text-white">...</span>
+                </div>
+                <div class="flex justify-between text-slate-400">
+                    <span>Остаток жизней:</span>
+                    <span id="vic-player-hp" class="font-bold text-emerald-400">...</span>
+                </div>
+                <div class="flex justify-between text-slate-400">
+                    <span>Правильных ответов:</span>
+                    <span id="vic-score" class="font-bold text-yellow-400">100%</span>
+                </div>
+            </div>
+
+            <button onclick="showMenu()" class="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl shadow-lg transition">
+                Вернуться в Меню
+            </button>
+        </section>
+
+        <!-- ==================== GAME OVER SCREEN ==================== -->
+        <section id="screen-gameover" class="hidden w-full max-w-lg bg-slate-900 border-2 border-rose-500/50 rounded-3xl p-8 text-center shadow-2xl backdrop-blur-md animate-fade-in">
+            <div class="w-20 h-20 bg-rose-500/20 border-2 border-rose-500 rounded-full flex items-center justify-center mx-auto mb-4 text-rose-500 text-4xl shadow-lg shadow-rose-500/20">
+                <i class="fa-solid fa-skull"></i>
+            </div>
+            <h2 class="text-3xl font-extrabold text-white mb-2">ПОРАЖЕНИЕ...</h2>
+            <p class="text-slate-300 text-sm mb-6">Враг оказался сильнее! Повторите материал и попробуйте снова.</p>
+
+            <button onclick="showMenu()" class="w-full py-3.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl shadow-lg transition">
+                Попробовать Снова
+            </button>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="w-full bg-slate-950 border-t border-slate-900 py-3 text-center text-xs text-slate-500">
+        Школьная RPG Битва Знаний © 2026 • Интерактивный тренажер 1-5 класс
+    </footer>
+
+    <script>
+        // ==========================================
+        // GAME DATABASE: ENEMIES & QUESTIONS (1-5 CLASS)
+        // ==========================================
+        const ENEMIES = {
+            math: {
+                id: 'math',
+                name: 'Древний Математик',
+                subject: 'Математика',
+                color: 'from-amber-500 to-red-500',
+                border: 'border-amber-500',
+                icon: 'fa-calculator',
+                svg: `<svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-2xl">
+                    <defs>
+                        <linearGradient id="mathGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#f59e0b" />
+                            <stop offset="100%" stop-color="#dc2626" />
+                        </linearGradient>
+                    </defs>
+                    <rect x="40" y="30" width="120" height="140" rx="20" fill="url(#mathGrad)" stroke="#fef08a" stroke-width="4"/>
+                    <rect x="55" y="45" width="90" height="35" rx="8" fill="#0f172a"/>
+                    <text x="100" y="68" fill="#4ade80" font-family="monospace" font-size="18" font-weight="bold" text-anchor="middle">3.14159</text>
+                    <!-- Monster Eyes -->
+                    <circle cx="75" cy="105" r="12" fill="#ffffff"/>
+                    <circle cx="125" cy="105" r="12" fill="#ffffff"/>
+                    <circle cx="75" cy="105" r="5" fill="#000000"/>
+                    <circle cx="125" cy="105" r="5" fill="#000000"/>
+                    <!-- Mouth -->
+                    <path d="M 75 140 Q 100 160 125 140" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round"/>
+                    <!-- Math Symbols -->
+                    <text x="50" y="180" fill="#fef08a" font-size="22" font-weight="bold">+</text>
+                    <text x="135" y="180" fill="#fef08a" font-size="22" font-weight="bold">÷</text>
+                </svg>`,
+                questions: [
+                    { q: "Чему равно произведение 7 × 8?", options: ["54", "56", "64", "48"], answer: 1 },
+                    { q: "Найди периметр квадрата со стороной 6 см.", options: ["24 см", "12 см", "36 см", "18 см"], answer: 0 },
+                    { q: "Сколько граммов в 3 килограммах?", options: ["300 г", "3000 г", "30000 г", "30 г"], answer: 1 },
+                    { q: "Чему равен остаток от деления 25 на 4?", options: ["1", "2", "3", "0"], answer: 0 },
+                    { q: "Реши уравнение: x + 45 = 100", options: ["x = 65", "x = 55", "x = 45", "x = 145"], answer: 1 },
+                    { q: "Сколько минут в 2 часах 15 минутах?", options: ["115 мин", "135 мин", "125 мин", "145 мин"], answer: 1 },
+                    { q: "Какое число является наименьшим двузначным?", options: ["11", "9", "10", "1"], answer: 2 },
+                    { q: "Чему равна площадь прямоугольника 5 см на 8 см?", options: ["13 см²", "40 см²", "26 см²", "35 см²"], answer: 1 }
+                ]
+            },
+            russian: {
+                id: 'russian',
+                name: 'Владыка Орфографии',
+                subject: 'Русский язык',
+                color: 'from-blue-500 to-indigo-600',
+                border: 'border-blue-500',
+                icon: 'fa-pen-nib',
+                svg: `<svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-2xl">
+                    <defs>
+                        <linearGradient id="rusGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#3b82f6" />
+                            <stop offset="100%" stop-color="#4f46e5" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M 50 40 Q 100 20 150 40 L 160 160 Q 100 180 40 160 Z" fill="url(#rusGrad)" stroke="#93c5fd" stroke-width="4"/>
+                    <!-- Book Ribbon -->
+                    <path d="M 100 30 L 100 170" stroke="#f43f5e" stroke-width="6" stroke-dasharray="8 4"/>
+                    <!-- Angry Eyes -->
+                    <polygon points="60,85 90,95 60,105" fill="#ffffff"/>
+                    <polygon points="140,85 110,95 140,105" fill="#ffffff"/>
+                    <circle cx="75" cy="95" r="4" fill="#000"/>
+                    <circle cx="125" cy="95" r="4" fill="#000"/>
+                    <!-- Mouth with A B C -->
+                    <path d="M 70 135 Q 100 120 130 135" stroke="#ffffff" stroke-width="4" fill="none"/>
+                    <text x="100" y="160" fill="#fef08a" font-family="sans-serif" font-size="20" font-weight="bold" text-anchor="middle">А Б В</text>
+                </svg>`,
+                questions: [
+                    { q: "В каком слове пропущена буква 'О'?", options: ["Кр..вать", "Тр..ва", "С..бака", "Всё верно"], answer: 0 },
+                    { q: "Укажите существительное 3-го склонения:", options: ["Конь", "Ночь", "Окно", "Мама"], answer: 1 },
+                    { q: "Сколько букв в русском алфавите?", options: ["30", "32", "33", "35"], answer: 2 },
+                    { q: "В каком слове есть приставка?", options: ["Подводный", "Вода", "Водный", "Водитель"], answer: 0 },
+                    { q: "Какой частью речи является слово 'быстро'?", options: ["Прилагательное", "Глагол", "Наречие", "Существительное"], answer: 2 },
+                    { q: "Найди слово с безударной гласной в корне, проверяемой ударением:", options: ["Лесник", "Карандаш", "Собака", "Машина"], answer: 0 },
+                    { q: "Какое слово является синонимом к слову 'смелый'?", options: ["Трусливый", "Храбрый", "Тихий", "Умный"], answer: 1 }
+                ]
+            },
+            nature: {
+                id: 'nature',
+                name: 'Дух Природы',
+                subject: 'Окружающий мир',
+                color: 'from-emerald-500 to-green-700',
+                border: 'border-emerald-500',
+                icon: 'fa-leaf',
+                svg: `<svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-2xl">
+                    <defs>
+                        <linearGradient id="natGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#10b981" />
+                            <stop offset="100%" stop-color="#047857" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M 100 20 C 160 50 180 120 130 170 C 80 200 30 150 40 90 C 50 40 80 20 100 20 Z" fill="url(#natGrad)" stroke="#a7f3d0" stroke-width="4"/>
+                    <!-- Cute Nature Eyes -->
+                    <ellipse cx="80" cy="90" rx="10" ry="14" fill="#ffffff"/>
+                    <ellipse cx="120" cy="90" rx="10" ry="14" fill="#ffffff"/>
+                    <circle cx="82" cy="90" r="5" fill="#064e3b"/>
+                    <circle cx="122" cy="90" r="5" fill="#064e3b"/>
+                    <!-- Smile -->
+                    <path d="M 85 125 Q 100 140 115 125" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round"/>
+                    <!-- Leaf Antenna -->
+                    <path d="M 100 20 Q 110 0 130 5" stroke="#a7f3d0" stroke-width="4" fill="none"/>
+                </svg>`,
+                questions: [
+                    { q: "Какая планета является 3-й от Солнца?", options: ["Марс", "Венера", "Земля", "Юпитер"], answer: 2 },
+                    { q: "Какое животное относится к земноводным?", options: ["Лягушка", "Ящерица", "Крокодил", "Карась"], answer: 0 },
+                    { q: "Какой газ необходим человеку для дыхания?", options: ["Углекислый газ", "Кислород", "Азот", "Водород"], answer: 1 },
+                    { q: "Орган зрения человека — это:", options: ["Уши", "Нос", "Глаза", "Кожа"], answer: 2 },
+                    { q: "Сколько времен года существует?", options: ["2", "4", "6", "12"], answer: 1 },
+                    { q: "Какое дерево не сбрасывает хвоинки зимой?", options: ["Лиственница", "Ель", "Береза", "Дуб"], answer: 1 },
+                    { q: "Самый большой океан на Земле:", options: ["Атлантический", "Тихий", "Индийский", "Северный Ледовитый"], answer: 1 }
+                ]
+            },
+            lit: {
+                id: 'lit',
+                name: 'Хранитель Сказок',
+                subject: 'Литература',
+                color: 'from-purple-500 to-pink-600',
+                border: 'border-purple-500',
+                icon: 'fa-book-open',
+                svg: `<svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-2xl">
+                    <defs>
+                        <linearGradient id="litGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#a855f7" />
+                            <stop offset="100%" stop-color="#db2777" />
+                        </linearGradient>
+                    </defs>
+                    <circle cx="100" cy="100" r="75" fill="url(#litGrad)" stroke="#f472b6" stroke-width="4"/>
+                    <!-- Wizard Hat -->
+                    <path d="M 50 70 L 100 15 L 150 70 Z" fill="#581c87" stroke="#f472b6" stroke-width="3"/>
+                    <!-- Eyes -->
+                    <circle cx="75" cy="105" r="10" fill="#fff"/>
+                    <circle cx="125" cy="105" r="10" fill="#fff"/>
+                    <circle cx="75" cy="105" r="4" fill="#3b0764"/>
+                    <circle cx="125" cy="105" r="4" fill="#3b0764"/>
+                    <!-- Beard -->
+                    <path d="M 70 130 Q 100 180 130 130 Z" fill="#ffffff"/>
+                </svg>`,
+                questions: [
+                    { q: "Кто написал 'Сказку о рыбаке и рыбке'?", options: ["А.С. Пушкин", "К.И. Чуковский", "Н.Н. Носов", "И.А. Крылов"], answer: 0 },
+                    { q: "Как назывался город, где жил Незнайка?", options: ["Солнечный", "Цветочный", "Зеленый", "Изумрудный"], answer: 1 },
+                    { q: "Кто нес корзинку с пирожками бабушке?", options: ["Золушка", "Красная Шапочка", "Дюймовочка", "Мальвина"], answer: 1 },
+                    { q: "Какое животное было у доктора Айболита?", options: ["Авва", "Хемуль", "Каа", "Багира"], answer: 0 },
+                    { q: "Басня — это короткий поучительный рассказ, где герои часто:", options: ["Роботы", "Животные", "Инопланетяне", "Растения"], answer: 1 }
+                ]
+            }
+        };
+
+        const DIFFICULTY_SETTINGS = {
+            easy: { name: 'Легкая', playerHp: 100, enemyHp: 60, damageToEnemy: 25, damageToPlayer: 10 },
+            normal: { name: 'Средняя', playerHp: 70, enemyHp: 80, damageToEnemy: 20, damageToPlayer: 15 },
+            hard: { name: 'Хардкор', playerHp: 50, enemyHp: 100, damageToEnemy: 15, damageToPlayer: 25 }
+        };
+
+        // ==========================================
+        // GAME STATE
+        // ==========================================
+        let selectedEnemyId = 'math';
+        let selectedDiffKey = 'normal';
+        let isSoundOn = true;
+
+        let gameState = {
+            playerHp: 100,
+            playerMaxHp: 100,
+            enemyHp: 80,
+            enemyMaxHp: 80,
+            currentQuestionIdx: 0,
+            questions: [],
+            scoreCorrect: 0
+        };
+
+        // ==========================================
+        // WEB AUDIO API (SOUND EFFECTS)
+        // ==========================================
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function playSound(type) {
+            if (!isSoundOn) return;
+            try {
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'hit') {
+                    // Attack Enemy Sound
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(40, now + 0.15);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'hurt') {
+                    // Player Hurt Sound
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(120, now);
+                    osc.frequency.linearRampToValueAtTime(60, now + 0.25);
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'victory') {
+                    // Victory Fanfare
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.1);
+                    osc.frequency.setValueAtTime(659.25, now + 0.2);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.5);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                }
+            } catch (e) {
+                console.log("Audio not supported or blocked");
+            }
+        }
+
+        function toggleSound() {
+            isSoundOn = !isSoundOn;
+            document.getElementById('sound-text').innerText = isSoundOn ? 'Звук: ВКЛ' : 'Звук: ВЫКЛ';
+            document.getElementById('sound-icon').className = isSoundOn ? 'fa-solid fa-volume-high text-emerald-400' : 'fa-solid fa-volume-xmark text-rose-500';
+        }
+
+        // ==========================================
+        // UI FUNCTIONS & FLOW
+        // ==========================================
+        function initMenuUI() {
+            const container = document.getElementById('enemies-selector');
+            container.innerHTML = '';
+
+            Object.keys(ENEMIES).forEach(key => {
+                const enemy = ENEMIES[key];
+                const card = document.createElement('div');
+                card.id = `enemy-card-${key}`;
+                card.className = `enemy-card p-4 rounded-2xl border-2 transition cursor-pointer flex items-center gap-4 ${key === selectedEnemyId ? 'border-indigo-500 bg-indigo-950/40 shadow-lg shadow-indigo-500/20' : 'border-slate-800 bg-slate-950/40 hover:border-slate-700'}`;
+                card.onclick = () => selectEnemy(key);
+                card.innerHTML = `
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br ${enemy.color} flex items-center justify-center text-white text-2xl shadow-md">
+                        <i class="fa-solid ${enemy.icon}"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-white text-base">${enemy.name}</h4>
+                        <p class="text-xs text-slate-400">${enemy.subject}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            selectDifficulty(selectedDiffKey);
+        }
+
+        function selectEnemy(key) {
+            selectedEnemyId = key;
+            Object.keys(ENEMIES).forEach(k => {
+                const card = document.getElementById(`enemy-card-${k}`);
+                if (k === key) {
+                    card.className = 'enemy-card p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-950/40 shadow-lg shadow-indigo-500/20 transition cursor-pointer flex items-center gap-4';
+                } else {
+                    card.className = 'enemy-card p-4 rounded-2xl border-2 border-slate-800 bg-slate-950/40 hover:border-slate-700 transition cursor-pointer flex items-center gap-4';
+                }
+            });
+        }
+
+        function selectDifficulty(diffKey) {
+            selectedDiffKey = diffKey;
+            document.querySelectorAll('.diff-card').forEach(btn => {
+                btn.classList.remove('ring-2', 'ring-white', 'scale-105');
+            });
+            const activeBtn = document.getElementById(`diff-${diffKey}`);
+            if (activeBtn) activeBtn.classList.add('ring-2', 'ring-white');
+        }
+
+        function showMenu() {
+            document.getElementById('screen-menu').classList.remove('hidden');
+            document.getElementById('screen-battle').classList.add('hidden');
+            document.getElementById('screen-victory').classList.add('hidden');
+            document.getElementById('screen-gameover').classList.add('hidden');
+        }
+
+        function startBattle() {
+            const enemyData = ENEMIES[selectedEnemyId];
+            const diffData = DIFFICULTY_SETTINGS[selectedDiffKey];
+
+            // Reset game state
+            gameState.playerHp = diffData.playerHp;
+            gameState.playerMaxHp = diffData.playerHp;
+            gameState.enemyHp = diffData.enemyHp;
+            gameState.enemyMaxHp = diffData.enemyHp;
+            gameState.currentQuestionIdx = 0;
+            gameState.scoreCorrect = 0;
+            gameState.questions = [...enemyData.questions].sort(() => Math.random() - 0.5);
+
+            // Render Arena Info
+            document.getElementById('enemy-name').innerText = enemyData.name;
+            document.getElementById('enemy-subject-name').innerText = `Предмет: ${enemyData.subject}`;
+            document.getElementById('enemy-sprite').innerHTML = enemyData.svg;
+            document.getElementById('battle-diff-label').innerText = diffData.name;
+
+            updateHpBars();
+
+            // Screen Switch
+            document.getElementById('screen-menu').classList.add('hidden');
+            document.getElementById('screen-victory').classList.add('hidden');
+            document.getElementById('screen-gameover').classList.add('hidden');
+            document.getElementById('screen-battle').classList.remove('hidden');
+
+            renderCurrentQuestion();
+        }
+
+        function updateHpBars() {
+            // Player
+            const playerPercent = Math.max(0, Math.min(100, (gameState.playerHp / gameState.playerMaxHp) * 100));
+            document.getElementById('player-hp-bar').style.width = `${playerPercent}%`;
+            document.getElementById('player-hp-text').innerText = `${gameState.playerHp} / ${gameState.playerMaxHp}`;
+
+            // Enemy
+            const enemyPercent = Math.max(0, Math.min(100, (gameState.enemyHp / gameState.enemyMaxHp) * 100));
+            document.getElementById('enemy-hp-bar').style.width = `${enemyPercent}%`;
+            document.getElementById('enemy-hp-text').innerText = `${gameState.enemyHp} / ${gameState.enemyMaxHp}`;
+        }
+
+        function renderCurrentQuestion() {
+            const qData = gameState.questions[gameState.currentQuestionIdx];
+            const enemyData = ENEMIES[selectedEnemyId];
+
+            document.getElementById('battle-round-label').innerText = `${gameState.currentQuestionIdx + 1} / ${gameState.questions.length}`;
+            document.getElementById('question-subject-tag').innerText = enemyData.subject;
+            document.getElementById('question-text').innerText = qData.q;
+
+            const answersContainer = document.getElementById('answers-container');
+            answersContainer.innerHTML = '';
+
+            qData.options.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full p-4 rounded-2xl bg-slate-950/80 hover:bg-indigo-900/40 border border-slate-800 hover:border-indigo-500 text-left font-semibold text-slate-200 transition duration-150 flex items-center justify-between group';
+                btn.onclick = () => handleAnswer(index);
+                btn.innerHTML = `
+                    <span class="text-sm sm:text-base">${optText}</span>
+                    <i class="fa-solid fa-chevron-right opacity-0 group-hover:opacity-100 text-indigo-400 text-xs transition"></i>
+                `;
+                answersContainer.appendChild(btn);
+            });
+
+            document.getElementById('log-text').innerText = "Выбери правильный ответ, чтобы нанести урон!";
+        }
+
+        function handleAnswer(selectedIndex) {
+            const qData = gameState.questions[gameState.currentQuestionIdx];
+            const diffData = DIFFICULTY_SETTINGS[selectedDiffKey];
+            const isCorrect = selectedIndex === qData.answer;
+
+            const enemySprite = document.getElementById('enemy-sprite');
+            const arena = document.getElementById('screen-battle');
+
+            if (isCorrect) {
+                // Player hit Enemy
+                playSound('hit');
+                gameState.scoreCorrect++;
+                gameState.enemyHp = Math.max(0, gameState.enemyHp - diffData.damageToEnemy);
+
+                // Animations
+                enemySprite.classList.add('animate-shake');
+                showFloatingDamage(`-${diffData.damageToEnemy}`, 'text-amber-400');
+                document.getElementById('log-text').innerText = `Верно! Вы нанесли монстру ${diffData.damageToEnemy} урона! ⚔️`;
+
+                setTimeout(() => enemySprite.classList.remove('animate-shake'), 400);
+
+            } else {
+                // Enemy hit Player
+                playSound('hurt');
+                gameState.playerHp = Math.max(0, gameState.playerHp - diffData.damageToPlayer);
+
+                // Shake battlefield
+                arena.classList.add('animate-shake');
+                showFloatingDamage(`-${diffData.damageToPlayer} HP вам`, 'text-rose-500');
+                document.getElementById('log-text').innerText = `Ошибка! Правильный ответ: "${qData.options[qData.answer]}". Вы получили ${diffData.damageToPlayer} урона! 💥`;
+
+                setTimeout(() => arena.classList.remove('animate-shake'), 400);
+            }
+
+            updateHpBars();
+
+            // Check Win/Lose or Next Round
+            setTimeout(() => {
+                if (gameState.enemyHp <= 0) {
+                    playSound('victory');
+                    showVictoryScreen();
+                } else if (gameState.playerHp <= 0) {
+                    showGameOverScreen();
+                } else {
+                    // Next Question
+                    gameState.currentQuestionIdx = (gameState.currentQuestionIdx + 1) % gameState.questions.length;
+                    renderCurrentQuestion();
+                }
+            }, 900);
+        }
+
+        function showFloatingDamage(text, textColorClass) {
+            const container = document.getElementById('floating-damage-container');
+            const el = document.createElement('div');
+            el.className = `font-pixel text-2xl sm:text-3xl font-black ${textColorClass} float-damage drop-shadow-md`;
+            el.innerText = text;
+            container.appendChild(el);
+
+            setTimeout(() => {
+                if (container.contains(el)) container.removeChild(el);
+            }, 800);
+        }
+
+        function showVictoryScreen() {
+            document.getElementById('screen-battle').classList.add('hidden');
+            document.getElementById('screen-victory').classList.remove('hidden');
+
+            document.getElementById('vic-enemy-name').innerText = ENEMIES[selectedEnemyId].name;
+            document.getElementById('vic-player-hp').innerText = `${gameState.playerHp} / ${gameState.playerMaxHp}`;
+            
+            const accuracy = Math.round((gameState.scoreCorrect / (gameState.currentQuestionIdx + 1)) * 100) || 100;
+            document.getElementById('vic-score').innerText = `${accuracy}% (${gameState.scoreCorrect} верн.)`;
+        }
+
+        function showGameOverScreen() {
+            document.getElementById('screen-battle').classList.add('hidden');
+            document.getElementById('screen-gameover').classList.remove('hidden');
+        }
+
+        // Window onload
+        window.onload = function() {
+            initMenuUI();
+        };
+    </script>
+</body>
+</html>

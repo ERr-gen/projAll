@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Заметки с поиском — NoteCraft</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        /* Glassmorphism effects */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-modal {
+            background: rgba(15, 23, 42, 0.92);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        /* Card color accents */
+        .note-color-blue { border-left: 4px solid #3b82f6; }
+        .note-color-emerald { border-left: 4px solid #10b981; }
+        .note-color-amber { border-left: 4px solid #f59e0b; }
+        .note-color-purple { border-left: 4px solid #a855f7; }
+        .note-color-rose { border-left: 4px solid #f43f5e; }
+        .note-color-cyan { border-left: 4px solid #06b6d4; }
+
+        /* Animation utilities */
+        .note-card-transition {
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+        }
+        .note-card-transition:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-white overflow-x-hidden">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 bg-slate-900 border border-slate-700 text-slate-100 rounded-2xl shadow-2xl transition-all duration-300 opacity-0 pointer-events-none transform translate-y-4">
+        <i data-lucide="check-circle-2" id="toast-icon" class="w-5 h-5 text-emerald-400"></i>
+        <span id="toast-message" class="text-xs sm:text-sm font-medium">Уведомление</span>
+    </div>
+
+    <!-- Main Header -->
+    <header class="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white rounded-2xl shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="notebook-pen" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg sm:text-xl tracking-tight text-white leading-tight">NoteCraft</h1>
+                    <p class="text-[11px] text-slate-400 font-medium">Заметки &amp; Организация</p>
+                </div>
+            </div>
+
+            <!-- Search bar & Action buttons -->
+            <div class="flex items-center gap-2 flex-1 max-w-xl justify-end">
+                <!-- Search Input -->
+                <div class="relative w-full max-w-md">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        oninput="handleSearchInput()" 
+                        placeholder="Поиск по заголовкам и тексту..." 
+                        class="w-full bg-slate-950/80 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-2xl pl-10 pr-9 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 transition-all outline-none"
+                    >
+                    <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Create Note Button -->
+                <button onclick="openEditModal()" class="px-3.5 py-2 sm:px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm rounded-2xl shadow-lg shadow-indigo-600/25 transition-all flex items-center gap-2 shrink-0 active:scale-95">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Создать</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- App Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 w-full flex-grow flex flex-col gap-6">
+
+        <!-- Controls Toolbar (Categories, Date Filter, Sorting, Layout view, Import/Export) -->
+        <section class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 bg-slate-900/40 p-3 sm:p-4 rounded-3xl border border-slate-800/80 backdrop-blur-sm">
+            
+            <!-- Category Filter Pills -->
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 w-full lg:w-auto scrollbar-none" id="category-filters">
+                <!-- Dynamically generated filters -->
+            </div>
+
+            <!-- Date Filters, Sorting & View Tools -->
+            <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap w-full lg:w-auto justify-between lg:justify-end border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-800">
+                
+                <!-- Date Filter Select -->
+                <div class="flex items-center gap-1.5 bg-slate-950/80 border border-slate-800 rounded-2xl px-3 py-1.5 text-xs text-slate-300">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-indigo-400"></i>
+                    <select id="date-filter-select" onchange="handleDateFilterChange()" class="bg-transparent border-none text-xs text-slate-200 font-medium focus:outline-none cursor-pointer">
+                        <option value="all" class="bg-slate-900 text-slate-200">За всё время</option>
+                        <option value="today" class="bg-slate-900 text-slate-200">За сегодня</option>
+                        <option value="week" class="bg-slate-900 text-slate-200">За эту неделю</option>
+                        <option value="month" class="bg-slate-900 text-slate-200">За этот месяц</option>
+                    </select>
+                </div>
+
+                <!-- Sort Select -->
+                <div class="flex items-center gap-1.5 bg-slate-950/80 border border-slate-800 rounded-2xl px-3 py-1.5 text-xs text-slate-300">
+                    <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <select id="sort-select" onchange="handleSortChange()" class="bg-transparent border-none text-xs text-slate-200 font-medium focus:outline-none cursor-pointer">
+                        <option value="date-desc" class="bg-slate-900 text-slate-200">Сначала новые</option>
+                        <option value="date-asc" class="bg-slate-900 text-slate-200">Сначала старые</option>
+                        <option value="updated-desc" class="bg-slate-900 text-slate-200">По дате изменения</option>
+                        <option value="title-asc" class="bg-slate-900 text-slate-200">По алфавиту (А-Я)</option>
+                    </select>
+                </div>
+
+                <!-- Grid / List View Toggle -->
+                <div class="flex items-center bg-slate-950/80 border border-slate-800 rounded-2xl p-1 gap-1">
+                    <button id="view-grid-btn" onclick="setViewMode('grid')" class="p-1.5 rounded-xl text-slate-400 hover:text-white transition-all" title="Сетка">
+                        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    </button>
+                    <button id="view-list-btn" onclick="setViewMode('list')" class="p-1.5 rounded-xl text-slate-400 hover:text-white transition-all" title="Список">
+                        <i data-lucide="list" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Export & Import JSON Menu -->
+                <div class="flex items-center gap-1 border-l border-slate-800 pl-2">
+                    <button onclick="exportNotesJSON()" class="p-2 text-slate-400 hover:text-indigo-400 bg-slate-950/80 hover:bg-slate-800 border border-slate-800 rounded-2xl transition-all" title="Экспорт заметок в JSON">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                    </button>
+                    <label class="p-2 text-slate-400 hover:text-indigo-400 bg-slate-950/80 hover:bg-slate-800 border border-slate-800 rounded-2xl transition-all cursor-pointer" title="Импорт заметок из JSON">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <input type="file" id="import-file" accept=".json" onchange="importNotesJSON(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- PINNED NOTES SECTION -->
+        <section id="pinned-section" class="space-y-3 hidden">
+            <div class="flex items-center gap-2 text-xs font-bold text-amber-400 tracking-wider uppercase px-1">
+                <i data-lucide="pin" class="w-3.5 h-3.5 fill-current"></i>
+                <span>Закреплённые заметки</span>
+            </div>
+            <div id="pinned-notes-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <!-- Pinned cards -->
+            </div>
+        </section>
+
+        <!-- ALL / OTHER NOTES SECTION -->
+        <section class="space-y-3 flex-grow">
+            <div id="all-notes-header" class="flex items-center justify-between text-xs font-bold text-slate-400 tracking-wider uppercase px-1">
+                <span id="all-notes-title">Все заметки</span>
+                <div class="flex items-center gap-3">
+                    <span id="notes-counter" class="text-slate-500 font-mono font-normal">0 заметок</span>
+                    <span id="symbols-counter" class="text-slate-500 font-mono font-normal border-l border-slate-800 pl-3">0 символов</span>
+                </div>
+            </div>
+
+            <!-- Notes Cards Container -->
+            <div id="notes-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <!-- Cards injected dynamically -->
+            </div>
+
+            <!-- Empty State Display -->
+            <div id="empty-state" class="hidden flex-col items-center justify-center py-16 px-4 text-center glass-card rounded-3xl border border-slate-800/80 mt-4">
+                <div class="p-4 bg-slate-900 border border-slate-800 rounded-full text-slate-500 mb-4 shadow-inner">
+                    <i data-lucide="file-question" class="w-10 h-10"></i>
+                </div>
+                <h3 class="text-base sm:text-lg font-bold text-slate-200 mb-1">Заметки не найдены</h3>
+                <p class="text-xs sm:text-sm text-slate-400 max-w-sm mb-6">Попробуйте изменить поисковый запрос, временной фильтр или создать новую заметку.</p>
+                <button onclick="openEditModal()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm rounded-2xl shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-2">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Создать заметку</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 bg-slate-950 py-4 text-center text-xs text-slate-500">
+        NoteCraft &bull; Быстрые и удобные заметки с мгновенным поиском
+    </footer>
+
+    <!-- VIEW NOTE FULLTEXT MODAL -->
+    <div id="view-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex justify-center items-center opacity-0 pointer-events-none transition-opacity duration-300 p-4">
+        <div class="glass-modal rounded-3xl p-6 sm:p-8 max-w-2xl w-full max-h-[85vh] flex flex-col justify-between shadow-2xl space-y-5 transform scale-95 transition-transform duration-300 relative border border-slate-800" id="view-modal-card">
+            
+            <!-- View Modal Header -->
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span id="view-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold border">Категория</span>
+                    <span id="view-pinned-icon" class="text-amber-400 hidden"><i data-lucide="pin" class="w-4 h-4 fill-current"></i></span>
+                </div>
+                <button onclick="closeViewModal()" class="text-slate-400 hover:text-white p-1 rounded-xl hover:bg-slate-800/60 transition-all">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- View Modal Body -->
+            <div class="overflow-y-auto space-y-4 pr-1 flex-grow">
+                <h2 id="view-title" class="text-xl sm:text-2xl font-extrabold text-white leading-tight break-words"></h2>
+                
+                <div class="flex items-center justify-between text-xs text-slate-400 border-y border-slate-800/60 py-2 font-mono">
+                    <span id="view-date-created">Создано: -</span>
+                    <span id="view-date-updated">Обновлено: -</span>
+                </div>
+
+                <div id="view-content" class="text-sm sm:text-base text-slate-200 leading-relaxed whitespace-pre-line break-words font-sans pt-2"></div>
+            </div>
+
+            <!-- View Modal Actions Footer -->
+            <div class="flex items-center justify-between pt-4 border-t border-slate-800 shrink-0 gap-2 flex-wrap sm:flex-nowrap">
+                <div class="flex items-center gap-2">
+                    <button id="view-copy-btn" onclick="copyViewNoteText()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs sm:text-sm rounded-2xl transition-all flex items-center gap-1.5">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>Копировать</span>
+                    </button>
+                    <button id="view-download-btn" onclick="downloadViewNoteTXT()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs sm:text-sm rounded-2xl transition-all flex items-center gap-1.5">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                        <span>Скачать .TXT</span>
+                    </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="view-delete-btn" onclick="deleteFromViewModal()" class="px-3.5 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 font-medium text-xs sm:text-sm rounded-2xl transition-all flex items-center gap-1.5">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>Удалить</span>
+                    </button>
+                    <button id="view-edit-btn" onclick="editFromViewModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm rounded-2xl shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-1.5">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                        <span>Редактировать</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- CREATE / EDIT NOTE MODAL -->
+    <div id="note-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex justify-center items-center opacity-0 pointer-events-none transition-opacity duration-300 p-4">
+        <div class="glass-modal rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl space-y-5 transform scale-95 transition-transform duration-300 relative border border-slate-800" id="note-modal-card">
+            
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                <h2 id="modal-title" class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="square-pen" class="w-5 h-5 text-indigo-400"></i>
+                    Новая заметка
+                </h2>
+                <button onclick="closeNoteModal()" class="text-slate-400 hover:text-white p-1 rounded-xl hover:bg-slate-800/60 transition-all">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Inputs -->
+            <form id="note-form" onsubmit="saveNoteForm(event)" class="space-y-4">
+                <input type="hidden" id="modal-note-id">
+
+                <!-- Title Input -->
+                <div class="space-y-1">
+                    <label class="text-xs font-semibold text-slate-300">Заголовок</label>
+                    <input 
+                        type="text" 
+                        id="modal-input-title" 
+                        required 
+                        placeholder="Введите заголовок заметки..." 
+                        class="w-full bg-slate-950/90 border border-slate-800 focus:border-indigo-500 rounded-2xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none transition-all font-medium"
+                    >
+                </div>
+
+                <!-- Category & Color Selection -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Category Select -->
+                    <div class="space-y-1">
+                        <label class="text-xs font-semibold text-slate-300">Категория (Тег)</label>
+                        <select id="modal-select-category" class="w-full bg-slate-950/90 border border-slate-800 focus:border-indigo-500 rounded-2xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none transition-all cursor-pointer">
+                            <option value="Личное">Личное</option>
+                            <option value="Работа">Работа</option>
+                            <option value="Учёба">Учёба</option>
+                            <option value="Идеи">Идеи</option>
+                            <option value="Важное">Важное</option>
+                        </select>
+                    </div>
+
+                    <!-- Color Picker Accent -->
+                    <div class="space-y-1">
+                        <label class="text-xs font-semibold text-slate-300">Цветовая метка</label>
+                        <div class="flex items-center gap-2.5 pt-1.5" id="color-picker-container">
+                            <button type="button" data-color="blue" onclick="selectColorAccent('blue')" class="w-7 h-7 rounded-full bg-blue-500 ring-2 ring-offset-2 ring-offset-slate-900 ring-transparent hover:scale-110 transition-all"></button>
+                            <button type="button" data-color="emerald" onclick="selectColorAccent('emerald')" class="w-7 h-7 rounded-full bg-emerald-500 ring-2 ring-offset-2 ring-offset-slate-900 ring-transparent hover:scale-110 transition-all"></button>
+                            <button type="button" data-color="amber" onclick="selectColorAccent('amber')" class="w-7 h-7 rounded-full bg-amber-500 ring-2 ring-offset-2 ring-offset-slate-900 ring-transparent hover:scale-110 transition-all"></button>
+                            <button type="button" data-color="purple" onclick="selectColorAccent('purple')" class="w-7 h-7 rounded-full bg-purple-500 ring-2 ring-offset-2 ring-offset-slate-900 ring-transparent hover:scale-110 transition-all"></button>
+                            <button type="button" data-color="rose" onclick="selectColorAccent('rose')" class="w-7 h-7 rounded-full bg-rose-500 ring-2 ring-offset-2 ring-offset-slate-900 ring-transparent hover:scale-110 transition-all"></button>
+                            <button type="button" data-color="cyan" onclick="selectColorAccent('cyan')" class="w-7 h-7 rounded-full bg-cyan-500 ring-2 ring-offset-2 ring-offset-slate-900 ring-transparent hover:scale-110 transition-all"></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Text Content Body -->
+                <div class="space-y-1">
+                    <label class="text-xs font-semibold text-slate-300">Текст заметки</label>
+                    <textarea 
+                        id="modal-input-content" 
+                        rows="6" 
+                        required 
+                        placeholder="Напишите текст заметки..." 
+                        class="w-full bg-slate-950/90 border border-slate-800 focus:border-indigo-500 rounded-2xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none transition-all resize-none font-sans"
+                    ></textarea>
+                </div>
+
+                <!-- Pin Checkbox -->
+                <div class="flex items-center gap-2 pt-1">
+                    <input type="checkbox" id="modal-checkbox-pinned" class="w-4 h-4 rounded text-indigo-600 bg-slate-950 border-slate-800 focus:ring-0 cursor-pointer">
+                    <label for="modal-checkbox-pinned" class="text-xs font-medium text-slate-300 cursor-pointer select-none">Закрепить заметку вверху списка</label>
+                </div>
+
+                <!-- Modal Actions -->
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-800">
+                    <button type="button" onclick="closeNoteModal()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs sm:text-sm rounded-2xl transition-all">
+                        Отмена
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-lg shadow-indigo-600/30 transition-all">
+                        Сохранить
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+    <!-- APPLICATION LOGIC JS -->
+    <script>
+        // --- CONSTANTS & CATEGORY STYLES ---
+        const CATEGORIES = ['Все', 'Личное', 'Работа', 'Учёба', 'Идеи', 'Важное'];
+
+        const COLOR_MAP = {
+            blue: { border: 'note-color-blue', badgeBg: 'bg-blue-500/10', badgeText: 'text-blue-400', badgeBorder: 'border-blue-500/20' },
+            emerald: { border: 'note-color-emerald', badgeBg: 'bg-emerald-500/10', badgeText: 'text-emerald-400', badgeBorder: 'border-emerald-500/20' },
+            amber: { border: 'note-color-amber', badgeBg: 'bg-amber-500/10', badgeText: 'text-amber-400', badgeBorder: 'border-amber-500/20' },
+            purple: { border: 'note-color-purple', badgeBg: 'bg-purple-500/10', badgeText: 'text-purple-400', badgeBorder: 'border-purple-500/20' },
+            rose: { border: 'note-color-rose', badgeBg: 'bg-rose-500/10', badgeText: 'text-rose-400', badgeBorder: 'border-rose-500/20' },
+            cyan: { border: 'note-color-cyan', badgeBg: 'bg-cyan-500/10', badgeText: 'text-cyan-400', badgeBorder: 'border-cyan-500/20' }
+        };
+
+        const INITIAL_NOTES = [
+            {
+                id: 'welcome-1',
+                title: 'Добро пожаловать в NoteCraft! 👋',
+                content: 'Это удобное приложение для сохранения, структурирования и быстрого поиска ваших заметок.\n\nФункции:\n• Мгновенный поиск по текстам и заголовкам\n• Нажатие на карточку открывает полный текст заметки\n• Теги, категории и цветовые метки\n• Фильтрация по времени и сортировка\n• Закрепление главных заметок\n• Копирование в буфер обмена, экспорт и импорт в JSON',
+                category: 'Важное',
+                color: 'purple',
+                pinned: true,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            },
+            {
+                id: 'welcome-2',
+                title: 'Идеи для веб-приложений 💡',
+                content: '1. Калькулятор ИМТ\n2. Трекер привычек\n3. Конвертер величин\n4. Генератор паролей\n5. Интервальный таймер\n6. Заметки с поиском',
+                category: 'Идеи',
+                color: 'amber',
+                pinned: false,
+                createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+                updatedAt: new Date(Date.now() - 3600000 * 2).toISOString()
+            },
+            {
+                id: 'welcome-3',
+                title: 'Список полезных продуктов 🛒',
+                content: '- Зелёный чай спиральный\n- Овсяное молоко классическое\n- Свежие авокадо и яблоки\n- Грецкие орехи и миндаль\n- Тёмный шоколад 85%',
+                category: 'Личное',
+                color: 'emerald',
+                pinned: false,
+                createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
+                updatedAt: new Date(Date.now() - 3600000 * 24).toISOString()
+            }
+        ];
+
+        // --- APP STATE ---
+        let notes = [];
+        let selectedCategory = 'Все';
+        let searchQuery = '';
+        let dateFilter = 'all'; // 'all' | 'today' | 'week' | 'month'
+        let sortBy = 'date-desc';
+        let viewMode = 'grid'; // 'grid' | 'list'
+        let selectedModalColor = 'blue';
+        let currentActiveViewNoteId = null;
+
+        // --- INITIALIZATION ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadNotesFromStorage();
+            renderCategoryFilters();
+            renderNotes();
+            lucide.createIcons();
+        });
+
+        // --- LOCAL STORAGE ---
+        function loadNotesFromStorage() {
+            const stored = localStorage.getItem('notecraft_notes_data');
+            if (stored) {
+                try {
+                    notes = JSON.parse(stored);
+                } catch (e) {
+                    console.error('Ошибка чтения из localStorage:', e);
+                    notes = INITIAL_NOTES;
+                }
+            } else {
+                notes = INITIAL_NOTES;
+                saveNotesToStorage();
+            }
+
+            const storedView = localStorage.getItem('notecraft_view_mode');
+            if (storedView) viewMode = storedView;
+            updateViewToggleButtons();
+        }
+
+        function saveNotesToStorage() {
+            localStorage.setItem('notecraft_notes_data', JSON.stringify(notes));
+        }
+
+        // --- TOAST NOTIFICATIONS ---
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.innerText = message;
+            if (isError) {
+                toastIcon.setAttribute('data-lucide', 'alert-circle');
+                toastIcon.className = "w-5 h-5 text-rose-400";
+            } else {
+                toastIcon.setAttribute('data-lucide', 'check-circle-2');
+                toastIcon.className = "w-5 h-5 text-emerald-400";
+            }
+            lucide.createIcons();
+
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+            }, 2500);
+        }
+
+        // --- CATEGORY FILTERS RENDER ---
+        function renderCategoryFilters() {
+            const container = document.getElementById('category-filters');
+            container.innerHTML = CATEGORIES.map(cat => {
+                const isActive = cat === selectedCategory;
+                const activeClasses = isActive 
+                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30 font-semibold' 
+                    : 'bg-slate-950/80 text-slate-400 border border-slate-800 hover:text-slate-200 hover:border-slate-700';
+                return `<button onclick="setCategoryFilter('${cat}')" class="px-3.5 py-1.5 rounded-2xl text-xs transition-all whitespace-nowrap ${activeClasses}">${cat}</button>`;
+            }).join('');
+        }
+
+        function setCategoryFilter(cat) {
+            selectedCategory = cat;
+            renderCategoryFilters();
+            renderNotes();
+        }
+
+        // --- SEARCH, DATE & SORT HANDLERS ---
+        function handleSearchInput() {
+            const input = document.getElementById('search-input');
+            const clearBtn = document.getElementById('clear-search-btn');
+            searchQuery = input.value.trim().toLowerCase();
+
+            if (searchQuery.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            renderNotes();
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            searchQuery = '';
+            renderNotes();
+        }
+
+        function handleDateFilterChange() {
+            dateFilter = document.getElementById('date-filter-select').value;
+            renderNotes();
+        }
+
+        function handleSortChange() {
+            sortBy = document.getElementById('sort-select').value;
+            renderNotes();
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode;
+            localStorage.setItem('notecraft_view_mode', mode);
+            updateViewToggleButtons();
+            renderNotes();
+        }
+
+        function updateViewToggleButtons() {
+            const gridBtn = document.getElementById('view-grid-btn');
+            const listBtn = document.getElementById('view-list-btn');
+
+            if (viewMode === 'grid') {
+                gridBtn.className = "p-1.5 rounded-xl bg-indigo-600 text-white shadow-sm";
+                listBtn.className = "p-1.5 rounded-xl text-slate-400 hover:text-white transition-all";
+            } else {
+                listBtn.className = "p-1.5 rounded-xl bg-indigo-600 text-white shadow-sm";
+                gridBtn.className = "p-1.5 rounded-xl text-slate-400 hover:text-white transition-all";
+            }
+        }
+
+        // --- RENDER NOTES ENGINE ---
+        function renderNotes() {
+            const container = document.getElementById('notes-container');
+            const pinnedContainer = document.getElementById('pinned-notes-container');
+            const pinnedSection = document.getElementById('pinned-section');
+            const emptyState = document.getElementById('empty-state');
+            const notesCounter = document.getElementById('notes-counter');
+            const symbolsCounter = document.getElementById('symbols-counter');
+            const allNotesTitle = document.getElementById('all-notes-title');
+
+            const now = new Date();
+
+            // 1. Filter by category, search query and date
+            let filtered = notes.filter(n => {
+                const matchCategory = selectedCategory === 'Все' || n.category === selectedCategory;
+                const matchSearch = searchQuery === '' || 
+                    n.title.toLowerCase().includes(searchQuery) || 
+                    n.content.toLowerCase().includes(searchQuery);
+
+                // Date filter logic
+                let matchDate = true;
+                const noteDate = new Date(n.createdAt);
+
+                if (dateFilter === 'today') {
+                    matchDate = noteDate.toDateString() === now.toDateString();
+                } else if (dateFilter === 'week') {
+                    const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                    matchDate = noteDate >= oneWeekAgo;
+                } else if (dateFilter === 'month') {
+                    const oneMonthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+                    matchDate = noteDate >= oneMonthAgo;
+                }
+
+                return matchCategory && matchSearch && matchDate;
+            });
+
+            // 2. Sort notes
+            filtered.sort((a, b) => {
+                if (sortBy === 'date-desc') return new Date(b.createdAt) - new Date(a.createdAt);
+                if (sortBy === 'date-asc') return new Date(a.createdAt) - new Date(b.createdAt);
+                if (sortBy === 'updated-desc') return new Date(b.updatedAt) - new Date(a.updatedAt);
+                if (sortBy === 'title-asc') return a.title.localeCompare(b.title, 'ru');
+                return 0;
+            });
+
+            // Separate Pinned & Unpinned
+            const pinnedNotes = filtered.filter(n => n.pinned);
+            const otherNotes = filtered.filter(n => !n.pinned);
+
+            // Update Global Stats Counters
+            const totalSymbols = filtered.reduce((acc, curr) => acc + curr.title.length + curr.content.length, 0);
+            notesCounter.innerText = `${filtered.length} заметок`;
+            symbolsCounter.innerText = `${totalSymbols.toLocaleString('ru-RU')} символов`;
+
+            // Display grid vs list class setup
+            const containerLayoutClass = viewMode === 'grid' 
+                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4' 
+                : 'flex flex-col gap-3';
+
+            container.className = containerLayoutClass;
+            pinnedContainer.className = containerLayoutClass;
+
+            // Handle Pinned Section Visibility
+            if (pinnedNotes.length > 0) {
+                pinnedSection.classList.remove('hidden');
+                pinnedContainer.innerHTML = pinnedNotes.map(n => createNoteCardHTML(n)).join('');
+                allNotesTitle.innerText = 'Остальные заметки';
+            } else {
+                pinnedSection.classList.add('hidden');
+                pinnedContainer.innerHTML = '';
+                allNotesTitle.innerText = 'Все заметки';
+            }
+
+            // Handle Main Notes Render
+            if (otherNotes.length > 0 || pinnedNotes.length > 0) {
+                emptyState.classList.add('hidden');
+                container.innerHTML = otherNotes.map(n => createNoteCardHTML(n)).join('');
+            } else {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+            }
+
+            lucide.createIcons();
+        }
+
+        // --- CARD TEMPLATE HTML ---
+        function createNoteCardHTML(note) {
+            const colorCfg = COLOR_MAP[note.color] || COLOR_MAP.blue;
+            const formattedDate = new Date(note.createdAt).toLocaleDateString('ru-RU', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric'
+            });
+
+            // Highlight search phrase if exists
+            let displayTitle = escapeHTML(note.title);
+            let displayContent = escapeHTML(note.content);
+
+            if (searchQuery) {
+                const re = new RegExp(`(${escapeRegExp(searchQuery)})`, 'gi');
+                displayTitle = displayTitle.replace(re, '<mark class="bg-amber-400/30 text-amber-200 rounded px-0.5">$1</mark>');
+                displayContent = displayContent.replace(re, '<mark class="bg-amber-400/30 text-amber-200 rounded px-0.5">$1</mark>');
+            }
+
+            const isList = viewMode === 'list';
+
+            return `
+                <div onclick="openViewModal('${note.id}')" class="glass-card ${colorCfg.border} rounded-2xl p-4 sm:p-5 flex flex-col justify-between relative group note-card-transition cursor-pointer">
+                    
+                    <!-- Top Info Header -->
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <!-- Category Badge -->
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${colorCfg.badgeBg} ${colorCfg.badgeText} ${colorCfg.badgeBorder}">
+                                ${escapeHTML(note.category)}
+                            </span>
+
+                            <!-- Actions Row -->
+                            <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                                <!-- Pin Toggle Button -->
+                                <button onclick="togglePinNote('${note.id}')" class="p-1 text-slate-400 hover:text-amber-400 rounded-lg hover:bg-slate-800 transition-all" title="${note.pinned ? 'Открепить' : 'Закрепить'}">
+                                    <i data-lucide="pin" class="w-3.5 h-3.5 ${note.pinned ? 'fill-current text-amber-400' : ''}"></i>
+                                </button>
+                                <!-- Edit Button -->
+                                <button onclick="openEditModal('${note.id}')" class="p-1 text-slate-400 hover:text-indigo-400 rounded-lg hover:bg-slate-800 transition-all" title="Редактировать">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <!-- Delete Button -->
+                                <button onclick="deleteNote('${note.id}')" class="p-1 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition-all" title="Удалить">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Title -->
+                        <h3 class="font-bold text-slate-100 text-sm sm:text-base leading-snug mb-1.5 break-words">
+                            ${displayTitle}
+                        </h3>
+
+                        <!-- Content Preview -->
+                        <p class="text-xs text-slate-400 leading-relaxed whitespace-pre-line break-words ${isList ? 'line-clamp-2' : 'line-clamp-4'} mb-4 font-sans">
+                            ${displayContent}
+                        </p>
+                    </div>
+
+                    <!-- Card Footer: Date & Quick Actions -->
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 border-t border-slate-800/80 pt-3 mt-auto" onclick="event.stopPropagation()">
+                        <span class="font-mono">${formattedDate}</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="copyNoteContent('${note.id}')" class="flex items-center gap-1 hover:text-slate-300 transition-all" title="Скопировать текст">
+                                <i data-lucide="copy" class="w-3 h-3"></i>
+                            </button>
+                            <button onclick="downloadNoteTXT('${note.id}')" class="flex items-center gap-1 hover:text-slate-300 transition-all" title="Скачать в формате .TXT">
+                                <i data-lucide="file-text" class="w-3 h-3"></i>
+                                <span>TXT</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            `;
+        }
+
+        // --- FULL TEXT VIEW MODAL ---
+        function openViewModal(id) {
+            const note = notes.find(n => n.id === id);
+            if (!note) return;
+
+            currentActiveViewNoteId = id;
+
+            const modal = document.getElementById('view-modal');
+            const card = document.getElementById('view-modal-card');
+            const title = document.getElementById('view-title');
+            const content = document.getElementById('view-content');
+            const badge = document.getElementById('view-badge');
+            const pinnedIcon = document.getElementById('view-pinned-icon');
+            const created = document.getElementById('view-date-created');
+            const updated = document.getElementById('view-date-updated');
+
+            const colorCfg = COLOR_MAP[note.color] || COLOR_MAP.blue;
+
+            badge.innerText = note.category;
+            badge.className = `px-2.5 py-1 rounded-full text-xs font-semibold border ${colorCfg.badgeBg} ${colorCfg.badgeText} ${colorCfg.badgeBorder}`;
+
+            if (note.pinned) {
+                pinnedIcon.classList.remove('hidden');
+            } else {
+                pinnedIcon.classList.add('hidden');
+            }
+
+            title.innerText = note.title;
+            content.innerText = note.content;
+
+            created.innerText = `Создано: ${new Date(note.createdAt).toLocaleString('ru-RU')}`;
+            updated.innerText = `Обновлено: ${new Date(note.updatedAt).toLocaleString('ru-RU')}`;
+
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            card.classList.remove('scale-95');
+            card.classList.add('scale-100');
+            lucide.createIcons();
+        }
+
+        function closeViewModal() {
+            const modal = document.getElementById('view-modal');
+            const card = document.getElementById('view-modal-card');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            card.classList.remove('scale-100');
+            card.classList.add('scale-95');
+            currentActiveViewNoteId = null;
+        }
+
+        function editFromViewModal() {
+            if (currentActiveViewNoteId) {
+                const id = currentActiveViewNoteId;
+                closeViewModal();
+                openEditModal(id);
+            }
+        }
+
+        function deleteFromViewModal() {
+            if (currentActiveViewNoteId) {
+                const id = currentActiveViewNoteId;
+                closeViewModal();
+                deleteNote(id);
+            }
+        }
+
+        function copyViewNoteText() {
+            if (currentActiveViewNoteId) {
+                copyNoteContent(currentActiveViewNoteId);
+            }
+        }
+
+        function downloadViewNoteTXT() {
+            if (currentActiveViewNoteId) {
+                downloadNoteTXT(currentActiveViewNoteId);
+            }
+        }
+
+        // --- CREATE / EDIT MODAL ---
+        function openEditModal(noteId = null) {
+            const modal = document.getElementById('note-modal');
+            const card = document.getElementById('note-modal-card');
+            const modalTitle = document.getElementById('modal-title');
+            const idInput = document.getElementById('modal-note-id');
+            const titleInput = document.getElementById('modal-input-title');
+            const contentInput = document.getElementById('modal-input-content');
+            const categorySelect = document.getElementById('modal-select-category');
+            const pinnedCheckbox = document.getElementById('modal-checkbox-pinned');
+
+            if (noteId) {
+                const note = notes.find(n => n.id === noteId);
+                if (!note) return;
+                modalTitle.innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-indigo-400"></i> Редактирование заметки`;
+                idInput.value = note.id;
+                titleInput.value = note.title;
+                contentInput.value = note.content;
+                categorySelect.value = note.category;
+                pinnedCheckbox.checked = note.pinned;
+                selectColorAccent(note.color);
+            } else {
+                modalTitle.innerHTML = `<i data-lucide="square-pen" class="w-5 h-5 text-indigo-400"></i> Новая заметка`;
+                idInput.value = '';
+                titleInput.value = '';
+                contentInput.value = '';
+                categorySelect.value = 'Личное';
+                pinnedCheckbox.checked = false;
+                selectColorAccent('blue');
+            }
+
+            lucide.createIcons();
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            card.classList.remove('scale-95');
+            card.classList.add('scale-100');
+            setTimeout(() => titleInput.focus(), 100);
+        }
+
+        function closeNoteModal() {
+            const modal = document.getElementById('note-modal');
+            const card = document.getElementById('note-modal-card');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            card.classList.remove('scale-100');
+            card.classList.add('scale-95');
+        }
+
+        function selectColorAccent(colorKey) {
+            selectedModalColor = colorKey;
+            const buttons = document.querySelectorAll('#color-picker-container button');
+            buttons.forEach(btn => {
+                if (btn.getAttribute('data-color') === colorKey) {
+                    btn.classList.remove('ring-transparent');
+                    btn.classList.add('ring-white');
+                } else {
+                    btn.classList.remove('ring-white');
+                    btn.classList.add('ring-transparent');
+                }
+            });
+        }
+
+        function saveNoteForm(e) {
+            e.preventDefault();
+            const id = document.getElementById('modal-note-id').value;
+            const title = document.getElementById('modal-input-title').value.trim();
+            const content = document.getElementById('modal-input-content').value.trim();
+            const category = document.getElementById('modal-select-category').value;
+            const pinned = document.getElementById('modal-checkbox-pinned').checked;
+
+            if (!title || !content) {
+                showToast('Заполните заголовок и текст заметки!', true);
+                return;
+            }
+
+            if (id) {
+                // Edit existing note
+                const note = notes.find(n => n.id === id);
+                if (note) {
+                    note.title = title;
+                    note.content = content;
+                    note.category = category;
+                    note.color = selectedModalColor;
+                    note.pinned = pinned;
+                    note.updatedAt = new Date().toISOString();
+                }
+                showToast('Заметка успешно обновлена!');
+            } else {
+                // Create new note
+                const newNote = {
+                    id: 'note_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+                    title,
+                    content,
+                    category,
+                    color: selectedModalColor,
+                    pinned,
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                };
+                notes.unshift(newNote);
+                showToast('Заметка создана!');
+            }
+
+            saveNotesToStorage();
+            closeNoteModal();
+            renderNotes();
+        }
+
+        function deleteNote(id) {
+            notes = notes.filter(n => n.id !== id);
+            saveNotesToStorage();
+            renderNotes();
+            showToast('Заметка удалена');
+        }
+
+        function togglePinNote(id) {
+            const note = notes.find(n => n.id === id);
+            if (note) {
+                note.pinned = !note.pinned;
+                saveNotesToStorage();
+                renderNotes();
+                showToast(note.pinned ? 'Заметка закреплена' : 'Заметка откреплена');
+            }
+        }
+
+        // --- COPY TO CLIPBOARD ---
+        function copyNoteContent(id) {
+            const note = notes.find(n => n.id === id);
+            if (!note) return;
+
+            const fullText = `${note.title}\n\n${note.content}`;
+            
+            // Fallback for clipboard
+            const textarea = document.createElement('textarea');
+            textarea.value = fullText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            showToast('Текст скопирован в буфер!');
+        }
+
+        // --- DOWNLOAD SINGLE NOTE TXT ---
+        function downloadNoteTXT(id) {
+            const note = notes.find(n => n.id === id);
+            if (!note) return;
+
+            const fileContent = `${note.title}\nКатегория: ${note.category}\nДата создания: ${new Date(note.createdAt).toLocaleString('ru-RU')}\n${'='.repeat(30)}\n\n${note.content}`;
+            const blob = new Blob([fileContent], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${sanitizeFilename(note.title)}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast('Файл .TXT скачан');
+        }
+
+        // --- EXPORT & IMPORT JSON ---
+        function exportNotesJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(notes, null, 2));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href", dataStr);
+            dlAnchorElem.setAttribute("download", `notecraft_backup_${new Date().toISOString().slice(0, 10)}.json`);
+            document.body.appendChild(dlAnchorElem);
+            dlAnchorElem.click();
+            dlAnchorElem.remove();
+            showToast('Заметки экспортированы в JSON');
+        }
+
+        function importNotesJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        notes = imported;
+                        saveNotesToStorage();
+                        renderNotes();
+                        showToast(`Успешно импортировано заметок: ${imported.length}`);
+                    } else {
+                        showToast('Неверный формат JSON файла', true);
+                    }
+                } catch (err) {
+                    showToast('Ошибка чтения JSON файла', true);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // --- UTILITY HELPERS ---
+        function escapeHTML(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function escapeRegExp(string) {
+            return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        function sanitizeFilename(name) {
+            return name.replace(/[^a-z0-9а-яё]/gi, '_').toLowerCase().slice(0, 30);
+        }
+    </script>
+</body>
+</html>

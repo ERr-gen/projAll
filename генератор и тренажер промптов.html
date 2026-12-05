@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конструктор и тренажер промптов (RTF / CARE)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            900: '#4c1d95',
+                        },
+                        darkBg: '#0f172a',
+                        cardBg: '#1e293b'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        
+        .glow-effect {
+            box-shadow: 0 0 25px -5px rgba(139, 92, 246, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-darkBg text-slate-100 min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-400 flex items-center justify-center glow-effect">
+                    <i class="fa-solid fa-wand-magic-sparkles text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight bg-gradient-to-r from-white via-slate-200 to-brand-400 bg-clip-text text-transparent">PromptCraft AI</h1>
+                    <p class="text-xs text-slate-400">Конструктор и Тренажер по RTF / CARE</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-3">
+                <button onclick="switchTab('builder')" id="nav-builder" class="px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white transition-all shadow-md shadow-brand-600/30">
+                    <i class="fa-solid fa-pen-nib mr-2"></i>Конструктор
+                </button>
+                <button onclick="switchTab('theory')" id="nav-theory" class="px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all">
+                    <i class="fa-solid fa-book-open mr-2"></i>Теория и Фреймворки
+                </button>
+                <button onclick="switchTab('history')" id="nav-history" class="px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all">
+                    <i class="fa-solid fa-clock-rotate-left mr-2"></i>История (<span id="history-count">0</span>)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <!-- Builder Tab View -->
+        <div id="view-builder" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left Column: Input Form (7 cols) -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- Presets Card -->
+                <div class="bg-cardBg border border-slate-800 rounded-2xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="text-sm font-semibold text-slate-300 flex items-center">
+                            <i class="fa-solid fa-bolt text-amber-400 mr-2"></i> Готовые пресеты задач
+                        </label>
+                        <button onclick="clearForm()" class="text-xs text-slate-400 hover:text-rose-400 transition-colors">
+                            <i class="fa-solid fa-rotate-right mr-1"></i> Очистить форму
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <button onclick="loadPreset('code')" class="p-2.5 text-xs font-medium text-left bg-slate-800/80 hover:bg-brand-600/20 hover:border-brand-500 border border-slate-700 rounded-xl transition-all flex items-center space-x-2 group">
+                            <i class="fa-solid fa-code text-brand-400 group-hover:scale-110 transition-transform"></i>
+                            <span class="truncate">Анализ кода</span>
+                        </button>
+                        <button onclick="loadPreset('content')" class="p-2.5 text-xs font-medium text-left bg-slate-800/80 hover:bg-brand-600/20 hover:border-brand-500 border border-slate-700 rounded-xl transition-all flex items-center space-x-2 group">
+                            <i class="fa-solid fa-bullhorn text-emerald-400 group-hover:scale-110 transition-transform"></i>
+                            <span class="truncate">Контент-план</span>
+                        </button>
+                        <button onclick="loadPreset('essay')" class="p-2.5 text-xs font-medium text-left bg-slate-800/80 hover:bg-brand-600/20 hover:border-brand-500 border border-slate-700 rounded-xl transition-all flex items-center space-x-2 group">
+                            <i class="fa-solid fa-graduation-cap text-indigo-400 group-hover:scale-110 transition-transform"></i>
+                            <span class="truncate">Эссе / Доклад</span>
+                        </button>
+                        <button onclick="loadPreset('resume')" class="p-2.5 text-xs font-medium text-left bg-slate-800/80 hover:bg-brand-600/20 hover:border-brand-500 border border-slate-700 rounded-xl transition-all flex items-center space-x-2 group">
+                            <i class="fa-solid fa-id-card text-sky-400 group-hover:scale-110 transition-transform"></i>
+                            <span class="truncate">Создание резюме</span>
+                        </button>
+                        <button onclick="loadPreset('explain')" class="p-2.5 text-xs font-medium text-left bg-slate-800/80 hover:bg-brand-600/20 hover:border-brand-500 border border-slate-700 rounded-xl transition-all flex items-center space-x-2 group">
+                            <i class="fa-solid fa-brain text-purple-400 group-hover:scale-110 transition-transform"></i>
+                            <span class="truncate">Разбор темы</span>
+                        </button>
+                        <button onclick="loadPreset('bug')" class="p-2.5 text-xs font-medium text-left bg-slate-800/80 hover:bg-brand-600/20 hover:border-brand-500 border border-slate-700 rounded-xl transition-all flex items-center space-x-2 group">
+                            <i class="fa-solid fa-bug text-rose-400 group-hover:scale-110 transition-transform"></i>
+                            <span class="truncate">Дебаг ошибок</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Main Form Fields Card -->
+                <div class="bg-cardBg border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
+                    
+                    <!-- Role Field -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-sm font-semibold text-slate-200 flex items-center">
+                                <i class="fa-solid fa-user-shield text-brand-400 mr-2"></i> Роль (Role / Кто ИИ?)
+                            </label>
+                            <span class="text-xs text-slate-400">Вес: 20%</span>
+                        </div>
+                        <input type="text" id="input-role" oninput="updatePrompt()" placeholder="Например: Ты — опытный Senior Python Developer и ментор" class="w-full bg-slate-900 border border-slate-700 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all text-slate-100 placeholder-slate-500">
+                    </div>
+
+                    <!-- Task Field -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-sm font-semibold text-slate-200 flex items-center">
+                                <i class="fa-solid fa-bullseye text-emerald-400 mr-2"></i> Задача (Task / Action / Что сделать?) <span class="text-rose-500 ml-1">*</span>
+                            </label>
+                            <span class="text-xs text-slate-400">Вес: 30%</span>
+                        </div>
+                        <textarea id="input-task" rows="3" oninput="updatePrompt()" placeholder="Опиши конкретное действие, которое должен выполнить ИИ..." class="w-full bg-slate-900 border border-slate-700 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all text-slate-100 placeholder-slate-500 resize-none"></textarea>
+                    </div>
+
+                    <!-- Context Field -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-sm font-semibold text-slate-200 flex items-center">
+                                <i class="fa-solid fa-layer-group text-indigo-400 mr-2"></i> Контекст / Аудитория (Context / Для кого и зачем?)
+                            </label>
+                            <span class="text-xs text-slate-400">Вес: 20%</span>
+                        </div>
+                        <textarea id="input-context" rows="2" oninput="updatePrompt()" placeholder="Для какой аудитории результат? Какой проект или бэкграунд важен?" class="w-full bg-slate-900 border border-slate-700 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all text-slate-100 placeholder-slate-500 resize-none"></textarea>
+                    </div>
+
+                    <!-- Format & Constraints Row -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Format -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label class="text-sm font-semibold text-slate-200 flex items-center">
+                                    <i class="fa-solid fa-table-cells text-sky-400 mr-2"></i> Формат ответа
+                                </label>
+                                <span class="text-xs text-slate-400">Вес: 15%</span>
+                            </div>
+                            <select id="input-format" onchange="updatePrompt()" class="w-full bg-slate-900 border border-slate-700 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl px-3 py-2.5 text-sm outline-none transition-all text-slate-100">
+                                <option value="">Не указано</option>
+                                <option value="Маркированный список с подпунктами">Маркерный список</option>
+                                <option value="Структурированная Markdown таблица">Таблица</option>
+                                <option value="Блок кода с комментариями">Блок кода</option>
+                                <option value="JSON формат данных">JSON</option>
+                                <option value="Пошаговый гайд (Step-by-Step)">Пошаговый гайд</option>
+                                <option value="Простой понятный текст">Простой текст</option>
+                            </select>
+                        </div>
+
+                        <!-- Constraints -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label class="text-sm font-semibold text-slate-200 flex items-center">
+                                    <i class="fa-solid fa-ban text-rose-400 mr-2"></i> Ограничения (Constraints)
+                                </label>
+                                <span class="text-xs text-slate-400">Вес: 15%</span>
+                            </div>
+                            <input type="text" id="input-constraints" oninput="updatePrompt()" placeholder="Без «воды», не используй сложные термины..." class="w-full bg-slate-900 border border-slate-700 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all text-slate-100 placeholder-slate-500">
+                        </div>
+                    </div>
+
+                    <!-- Examples (Few-Shot) -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-sm font-semibold text-slate-200 flex items-center">
+                                <i class="fa-solid fa-lightbulb text-amber-400 mr-2"></i> Примеры (Few-Shot Prompting / Опционально)
+                            </label>
+                            <span class="text-xs text-slate-400">Бонус</span>
+                        </div>
+                        <textarea id="input-example" rows="2" oninput="updatePrompt()" placeholder="Пример хорошего ввода и вывода (Input -> Output)..." class="w-full bg-slate-900 border border-slate-700 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all text-slate-100 placeholder-slate-500 resize-none"></textarea>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Right Column: Live Preview & Gamification (5 cols) -->
+            <div class="lg:col-span-5 space-y-6">
+                
+                <!-- Gamification & Quality Score Card -->
+                <div class="bg-cardBg border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-slate-200 flex items-center">
+                            <i class="fa-solid fa-chart-line text-emerald-400 mr-2"></i> Сила промпта
+                        </h3>
+                        <div class="flex items-center space-x-2">
+                            <span id="score-val" class="text-lg font-bold text-emerald-400">0%</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Progress Bar -->
+                    <div class="w-full bg-slate-900 rounded-full h-3 overflow-hidden p-0.5 border border-slate-800">
+                        <div id="score-bar" class="bg-gradient-to-r from-rose-500 via-amber-500 to-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+
+                    <!-- AI Mentor Dynamic Hints -->
+                    <div id="mentor-box" class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-start space-x-3 text-xs">
+                        <div class="p-2 rounded-lg bg-brand-500/20 text-brand-400 mt-0.5">
+                            <i class="fa-solid fa-robot text-sm"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <p class="font-semibold text-slate-200">Совет наставника:</p>
+                            <p id="mentor-text" class="text-slate-400 leading-relaxed">Начните заполнять форму слева. Укажите хотя бы задачу и роль, чтобы ИИ понял вас с полуслова!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Preview Terminal Card -->
+                <div class="bg-cardBg border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col space-y-4">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
+                            <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
+                            <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+                            <span class="text-xs font-mono text-slate-400 ml-2">сгенерированный_промпт.txt</span>
+                        </div>
+                        
+                        <!-- Template format switch -->
+                        <div class="flex bg-slate-900 rounded-lg p-1 border border-slate-800 text-xs">
+                            <button onclick="setTemplateStyle('markdown')" id="btn-style-markdown" class="px-2.5 py-1 rounded-md bg-brand-600 text-white font-medium transition-all">Markdown</button>
+                            <button onclick="setTemplateStyle('xml')" id="btn-style-xml" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition-all">XML</button>
+                            <button onclick="setTemplateStyle('system')" id="btn-style-system" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition-all">Plain</button>
+                        </div>
+                    </div>
+
+                    <!-- Terminal Output Box -->
+                    <div class="relative group">
+                        <pre id="output-preview" class="w-full h-72 bg-slate-900 border border-slate-800 rounded-xl p-4 text-xs font-mono text-slate-300 overflow-y-auto whitespace-pre-wrap select-all leading-relaxed"></pre>
+                    </div>
+
+                    <!-- Actions Bottom -->
+                    <div class="flex items-center space-x-3">
+                        <button onclick="copyPrompt()" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-medium py-2.5 px-4 rounded-xl text-sm transition-all shadow-lg shadow-brand-600/30 flex items-center justify-center space-x-2 active:scale-95">
+                            <i class="fa-solid fa-copy"></i>
+                            <span>Скопировать промпт</span>
+                        </button>
+                        <button onclick="saveToHistory()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium py-2.5 px-4 rounded-xl text-sm transition-all border border-slate-700 flex items-center justify-center space-x-2 active:scale-95" title="Сохранить в историю">
+                            <i class="fa-solid fa-bookmark text-amber-400"></i>
+                            <span class="hidden sm:inline">Сохранить</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Theory Tab View -->
+        <div id="view-theory" class="hidden space-y-6 max-w-4xl mx-auto">
+            <div class="bg-cardBg border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+                <div>
+                    <h2 class="text-xl font-bold text-white mb-2 flex items-center">
+                        <i class="fa-solid fa-graduation-cap text-brand-400 mr-3"></i> Академия промпт-инжиниринга
+                    </h2>
+                    <p class="text-sm text-slate-400">Изучите ключевые фреймворки RTF и CARE для создания идеальных запросов к искусственному интеллекту.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- RTF Framework -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 rounded-lg bg-brand-500/20 text-brand-400 flex items-center justify-center font-bold">RTF</div>
+                            <h3 class="font-semibold text-white">Role - Task - Format</h3>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">Базовый быстрый фреймворк для повседневных задач:</p>
+                        <ul class="text-xs text-slate-300 space-y-2">
+                            <li><strong class="text-brand-400">Role:</strong> Кто отвечает? (Эксперт, ментор, критик).</li>
+                            <li><strong class="text-brand-400">Task:</strong> Что именно нужно сделать?</li>
+                            <li><strong class="text-brand-400">Format:</strong> В каком виде выдать ответ (список, таблица).</li>
+                        </ul>
+                    </div>
+
+                    <!-- CARE Framework -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">CARE</div>
+                            <h3 class="font-semibold text-white">Context - Action - Result - Example</h3>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">Продвинутый фреймворк для сложных экспертных задач:</p>
+                        <ul class="text-xs text-slate-300 space-y-2">
+                            <li><strong class="text-emerald-400">Context:</strong> Бэкграунд, аудитория, ситуация.</li>
+                            <li><strong class="text-emerald-400">Action:</strong> Главное действие / задача.</li>
+                            <li><strong class="text-emerald-400">Result:</strong> Ожидаемый результат и ограничения.</li>
+                            <li><strong class="text-emerald-400">Example:</strong> Образец идеального ответа (Few-Shot).</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-800 pt-6">
+                    <h3 class="text-sm font-semibold text-white mb-3">Золотые правила промптинга:</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-2">
+                            <div class="text-amber-400 font-bold"><i class="fa-solid fa-bullseye mr-1"></i> Конкретика</div>
+                            <p class="text-slate-400">Избегайте размытых фраз. Чем точнее параметры, тем меньше «воды» в ответе.</p>
+                        </div>
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-2">
+                            <div class="text-rose-400 font-bold"><i class="fa-solid fa-ban mr-1"></i> Негативный промпт</div>
+                            <p class="text-slate-400">Всегда указывайте, чего делать не нужно (например: «не используй сленг», «без банальных вводных»).</p>
+                        </div>
+                        <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-2">
+                            <div class="text-sky-400 font-bold"><i class="fa-solid fa-shapes mr-1"></i> Few-Shot</div>
+                            <p class="text-slate-400">Примеры творят чудеса. Покажите ИИ 1 пример желаемого формата — качество вырастет вдвое.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Tab View -->
+        <div id="view-history" class="hidden space-y-6 max-w-4xl mx-auto">
+            <div class="bg-cardBg border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold text-white mb-1 flex items-center">
+                            <i class="fa-solid fa-clock-rotate-left text-brand-400 mr-3"></i> История промптов
+                        </h2>
+                        <p class="text-sm text-slate-400">Сохраненные локально в браузере ваши лучшие заготовки.</p>
+                    </div>
+                    <button onclick="clearHistory()" class="text-xs text-rose-400 hover:text-rose-300 bg-rose-500/10 px-3 py-2 rounded-lg border border-rose-500/20 transition-all">
+                        <i class="fa-solid fa-trash mr-1.5"></i> Очистить историю
+                    </button>
+                </div>
+
+                <div id="history-list" class="space-y-4">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-800 text-white px-5 py-3 rounded-xl shadow-2xl border border-slate-700 transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center space-x-3 text-sm">
+        <div class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+            <i class="fa-solid fa-check text-xs"></i>
+        </div>
+        <span id="toast-msg">Промпт скопирован в буфер обмена!</span>
+    </div>
+
+    <script>
+        // State and Presets definitions
+        let currentStyle = 'markdown';
+        let historyData = JSON.parse(localStorage.getItem('promptcraft_history') || '[]');
+
+        const presets = {
+            code: {
+                role: "Ты — Senior Software Architect и эксперт по код-ревью с 10+ лет опыта.",
+                task: "Проведи глубокий аудит предоставленного кода на наличие багов, уязвимостей безопасности и точек оптимизации производительности.",
+                context: "Код будет использоваться в высоконагруженном веб-приложении на production. Команда состоит из разработчиков среднего уровня.",
+                format: "Маркированный список с подпунктами",
+                constraints: "Не пиши очевидные банальные вещи. Указывай конкретные строки или участки кода с примерами исправлений.",
+                example: "Проблема: SQL-инъекция в строке 42.\nРешение: Использовать параметризованные запросы."
+            },
+            content: {
+                role: "Ты — профессиональный Growth Marketer и копирайтер с экспертизой в вирусном контенте.",
+                task: "Составь детальный контент-план публикаций для социальных сетей на 7 дней.",
+                context: "Целевая аудитория — предприниматели и IT-специалисты, интересующиеся внедрением искусственного интеллекта в бизнес.",
+                format: "Структурированная Markdown таблица",
+                constraints: "Избегай канцелярита и излишне формального тона. Каждый пост должен содержать цепляющий заголовок (Hook) и Call-to-Action.",
+                example: "День 1 | Как сократить время рутины в 3 раза | Пост-кейс с цифрами | CTA: Забрать шаблон"
+            },
+            essay: {
+                role: "Ты — академический профессор и научный редактор.",
+                task: "Напиши структурированный развернутый доклад на заданную тему с введением, аргументами и выводом.",
+                context: "Доклад предназначен для студенческой конференции, важна научная строгость и логичность.",
+                format: "Пошаговый гайд (Step-by-Step)",
+                constraints: "Строго придерживайся академического стиля. Никаких домыслов без опоры на факты. Объем до 2000 знаков.",
+                example: "Введение: Определение проблемы...\nОсновная часть: Анализ факторов..."
+            },
+            resume: {
+                role: "Ты — профессиональный HR-директор IT-компании и карьерный консультант.",
+                task: "Составь убедительное описание опыта работы (Bullet points) для резюме под конкретную вакансию.",
+                context: "Кандидат претендует на позицию Middle Frontend Developer с фокусом на React и TypeScript.",
+                format: "Маркированный список с подпунктами",
+                constraints: "Используй глаголы действия (Action verbs) в прошедшем времени и метрики с результатами (например, 'ускорил загрузку на 30%').",
+                example: "- Разработал с нуля SPA-приложение на React, уменьшив отток пользователей на 15%."
+            },
+            explain: {
+                role: "Ты — талантливый преподаватель, который умеет объяснять сложные технические концепции простыми словами (Метод Фейнмана).",
+                task: "Объясни сложную тему или технологию понятным языком, используя аналогии из реальной жизни.",
+                context: "Аудитория — новички в IT, которые только начинают свой путь.",
+                format: "Простой понятный текст",
+                constraints: "Избегай избыточного заумного жаргона без предварительного объяснения терминов.",
+                example: "Аналогия: База данных — это огромная цифровая картотека, где каждый ящик подписан..."
+            },
+            bug: {
+                role: "Ты — опытный Linux-инженер и эксперт по отладке системных ошибок.",
+                task: "Проанализируй предоставленный лог ошибки или стек вызовов, найди корневую причину (Root Cause) и предложи решение.",
+                context: "Ошибка возникает при запуске контейнера в Docker окружении на сервере Linux.",
+                format: "Блок кода с комментариями",
+                constraints: "Дай прямой ответ без лирических отступлений. Сразу покажи исправленную команду или конфиг.",
+                example: "Ошибка: Out Of Memory\nРешение: Увеличить лимит памяти в docker-compose.yml до 2GB."
+            }
+        };
+
+        // Tab Navigation switcher
+        function switchTab(tabId) {
+            ['builder', 'theory', 'history'].forEach(id => {
+                document.getElementById(`view-${id}`).classList.add('hidden');
+                const navBtn = document.getElementById(`nav-${id}`);
+                if(navBtn) {
+                    navBtn.className = "px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all";
+                }
+            });
+
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            const activeNav = document.getElementById(`nav-${tabId}`);
+            if(activeNav) {
+                activeNav.className = "px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white transition-all shadow-md shadow-brand-600/30";
+            }
+
+            if(tabId === 'history') {
+                renderHistoryList();
+            }
+        }
+
+        // Load Preset into inputs
+        function loadPreset(key) {
+            const p = presets[key];
+            if(!p) return;
+            document.getElementById('input-role').value = p.role;
+            document.getElementById('input-task').value = p.task;
+            document.getElementById('input-context').value = p.context;
+            document.getElementById('input-format').value = p.format;
+            document.getElementById('input-constraints').value = p.constraints;
+            document.getElementById('input-example').value = p.example;
+            updatePrompt();
+        }
+
+        // Clear Form inputs
+        function clearForm() {
+            document.getElementById('input-role').value = '';
+            document.getElementById('input-task').value = '';
+            document.getElementById('input-context').value = '';
+            document.getElementById('input-format').value = '';
+            document.getElementById('input-constraints').value = '';
+            document.getElementById('input-example').value = '';
+            updatePrompt();
+        }
+
+        // Template Style Switcher
+        function setTemplateStyle(style) {
+            currentStyle = style;
+            ['markdown', 'xml', 'system'].forEach(s => {
+                const btn = document.getElementById(`btn-style-${s}`);
+                if(btn) {
+                    if(s === style) {
+                        btn.className = "px-2.5 py-1 rounded-md bg-brand-600 text-white font-medium transition-all";
+                    } else {
+                        btn.className = "px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition-all";
+                    }
+                }
+            });
+            updatePrompt();
+        }
+
+        // Core Live Prompt Generator & Quality Score calculator
+        function updatePrompt() {
+            const role = document.getElementById('input-role').value.trim();
+            const task = document.getElementById('input-task').value.trim();
+            const context = document.getElementById('input-context').value.trim();
+            const format = document.getElementById('input-format').value;
+            const constraints = document.getElementById('input-constraints').value.trim();
+            const example = document.getElementById('input-example').value.trim();
+
+            // Calculate Quality Score & Weights
+            let score = 0;
+            if (role) score += 20;
+            if (task) score += 30;
+            if (context) score += 20;
+            if (format) score += 15;
+            if (constraints) score += 15;
+            if (example) score += 10; // Bonus
+
+            // Cap score at 100%
+            score = Math.min(score, 100);
+
+            // Update UI Score
+            document.getElementById('score-val').innerText = score + '%';
+            document.getElementById('score-bar').style.width = score + '%';
+
+            // Generate Mentor feedback hints
+            updateMentorFeedback({ role, task, context, format, constraints, example, score });
+
+            // Generate Prompt based on current template format
+            let resultText = "";
+            if (currentStyle === 'markdown') {
+                if (role) resultText += `### РОЛЬ:\n${role}\n\n`;
+                if (task) resultText += `### ЗАДАЧА:\n${task}\n\n`;
+                if (context) resultText += `### КОНТЕКСТ И АУДИТОРИЯ:\n${context}\n\n`;
+                if (format) resultText += `### ФОРМАТ ОТВЕТА:\n${format}\n\n`;
+                if (constraints) resultText += `### ОГРАНИЧЕНИЯ:\n${constraints}\n\n`;
+                if (example) resultText += `### ПРИМЕР (FEW-SHOT):\n${example}\n`;
+            } else if (currentStyle === 'xml') {
+                resultText += `<prompt>\n`;
+                if (role) resultText += `  <role>${role}</role>\n`;
+                if (task) resultText += `  <task>${task}</task>\n`;
+                if (context) resultText += `  <context>${context}</context>\n`;
+                if (format) resultText += `  <format>${format}</format>\n`;
+                if (constraints) resultText += `  <constraints>${constraints}</constraints>\n`;
+                if (example) resultText += `  <example>${example}</example>\n`;
+                resultText += `</prompt>`;
+            } else {
+                // Plain System style
+                if (role) resultText += `[РОЛЬ]: ${role}\n`;
+                if (task) resultText += `[ЗАДАЧА]: ${task}\n`;
+                if (context) resultText += `[КОНТЕКСТ]: ${context}\n`;
+                if (format) resultText += `[ФОРМАТ]: ${format}\n`;
+                if (constraints) resultText += `[ОГРАНИЧЕНИЯ]: ${constraints}\n`;
+                if (example) resultText += `[ПРИМЕР]: ${example}\n`;
+            }
+
+            if (!resultText.trim()) {
+                resultText = "// Начните заполнять форму слева, чтобы сформировать промпт...";
+            }
+
+            document.getElementById('output-preview').innerText = resultText;
+        }
+
+        // Mentor feedback analysis logic
+        function updateMentorFeedback(fields) {
+            const mentorText = document.getElementById('mentor-text');
+            const { role, task, context, format, constraints, example, score } = fields;
+
+            if (score === 0) {
+                mentorText.innerText = "Форма пуста. Выберите пресет сверху или начните заполнять поле «Задача»!";
+                return;
+            }
+
+            let advice = [];
+            if (!task) advice.push("Обязательно добавьте главную задачу (Task) — это основа промпта.");
+            if (!role) advice.push("Укажите роль (Роль ИИ), чтобы получить более экспертный и узконаправленный ответ.");
+            if (!context) advice.push("Добавьте контекст или аудиторию, чтобы нейросеть учла ваш бэкграунд.");
+            if (!constraints) advice.push("Добавьте ограничения (Негативный промпт), чтобы избежать лишней «воды» и общих фраз.");
+            if (!format) advice.push("Выберите формат ответа (например, список или таблицу), чтобы данные структурировались удобно.");
+
+            if (score >= 85) {
+                mentorText.innerText = "🔥 Великолепный промпт! Структура по фреймворку CARE/RTF соблюдена на высшем уровне. ИИ выдаст максимально точный результат.";
+            } else if (advice.length > 0) {
+                mentorText.innerText = advice[0];
+            } else {
+                mentorText.innerText = "Хороший результат! Попробуйте добавить пример (Few-Shot), чтобы довести промпт до идеала.";
+            }
+        }
+
+        // Copy Prompt with fallback & toast notification
+        function copyPrompt() {
+            const text = document.getElementById('output-preview').innerText;
+            if(!text || text.startsWith("// Начните")) {
+                showToast("Промпт пустой! Заполните поля.", true);
+                return;
+            }
+
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast("Промпт успешно скопирован в буфер обмена!");
+            } catch (err) {
+                showToast("Не удалось скопировать текст", true);
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // Toast Notification helper
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            toastMsg.innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            if(isError) {
+                toast.classList.add('border-rose-500');
+            } else {
+                toast.classList.remove('border-rose-500');
+            }
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Save to History functionality (LocalStorage)
+        function saveToHistory() {
+            const text = document.getElementById('output-preview').innerText;
+            if(!text || text.startsWith("// Начните")) {
+                showToast("Нечего сохранять — промпт пуст!", true);
+                return;
+            }
+
+            const newItem = {
+                id: Date.now(),
+                date: new Date().toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                content: text,
+                score: document.getElementById('score-val').innerText
+            };
+
+            historyData.unshift(newItem);
+            if(historyData.length > 20) historyData.pop(); // limit to 20
+            localStorage.setItem('promptcraft_history', JSON.stringify(historyData));
+            updateHistoryCount();
+            showToast("Промпт успешно сохранен в историю!");
+        }
+
+        function updateHistoryCount() {
+            document.getElementById('history-count').innerText = historyData.length;
+        }
+
+        function renderHistoryList() {
+            const listEl = document.getElementById('history-list');
+            updateHistoryCount();
+
+            if(historyData.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-12 text-slate-500 text-sm">
+                        <i class="fa-solid fa-folder-open text-3xl mb-3 block"></i>
+                        История пуста. Создайте и сохраните свой первый промпт!
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            historyData.forEach((item) => {
+                html += `
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between text-xs text-slate-400">
+                            <span><i class="fa-solid fa-calendar mr-1"></i> ${item.date}</span>
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-semibold">Сила: ${item.score}</span>
+                        </div>
+                        <pre class="bg-slate-950 p-3 rounded-lg text-xs font-mono text-slate-300 max-h-32 overflow-y-auto whitespace-pre-wrap">${escapeHtml(item.content)}</pre>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="copyHistoryItem(${item.id})" class="text-xs bg-brand-600 hover:bg-brand-700 text-white px-3 py-1.5 rounded-lg transition-all flex items-center space-x-1.5">
+                                <i class="fa-solid fa-copy"></i>
+                                <span>Скопировать</span>
+                            </button>
+                            <button onclick="deleteHistoryItem(${item.id})" class="text-xs bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 px-3 py-1.5 rounded-lg transition-all">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            listEl.innerHTML = html;
+        }
+
+        function copyHistoryItem(id) {
+            const item = historyData.find(i => i.id === id);
+            if(item) {
+                const textArea = document.createElement("textarea");
+                textArea.value = item.content;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast("Скопировано из истории!");
+                } catch(err) {}
+                document.body.removeChild(textArea);
+            }
+        }
+
+        function deleteHistoryItem(id) {
+            historyData = historyData.filter(i => i.id !== id);
+            localStorage.setItem('promptcraft_history', JSON.stringify(historyData));
+            renderHistoryList();
+            showToast("Запись удалена из истории");
+        }
+
+        function clearHistory() {
+            historyData = [];
+            localStorage.removeItem('promptcraft_history');
+            renderHistoryList();
+            showToast("История очищена");
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            updateHistoryCount();
+            loadPreset('code'); // Load default preset on startup for instant utility
+        };
+    </script>
+</body>
+</html>

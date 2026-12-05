@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ru" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ВенчурМастер — 100+ Идей для Бизнеса и Чек-листы Запуска</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fdf4ff',
+                            100: '#fae8ff',
+                            500: '#d946ef',
+                            600: '#c026d3',
+                            700: '#a21caf',
+                            900: '#701a75',
+                        },
+                        neon: '#06b6d4',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom creative styling & glassmorphism */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+        .hero-glow {
+            background: radial-gradient(circle at 50% 0%, rgba(192, 38, 211, 0.12) 0%, rgba(6, 182, 212, 0.08) 35%, transparent 70%);
+        }
+        /* Custom smooth scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .marquee-container {
+            display: flex;
+            gap: 1.5rem;
+            animation: scrollCarousel 40s linear infinite;
+        }
+        .marquee-container:hover {
+            animation-play-state: paused;
+        }
+        @keyframes scrollCarousel {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+    </style>
+</head>
+<body class="bg-[#0b0f19] text-slate-100 font-sans min-h-full flex flex-col antialiased hero-glow selection:bg-brand-500 selection:text-white">
+
+    <!-- Header Navigation -->
+    <header class="bg-[#0b0f19]/80 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-brand-600 via-fuchsia-500 to-neon flex items-center justify-center text-white shadow-lg shadow-brand-600/30 transform hover:rotate-6 transition-transform">
+                    <i class="fa-solid fa-bolt-lightning text-xl"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-extrabold tracking-tight text-white">Венчур<span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-neon">Мастер</span></span>
+                    <span class="hidden sm:inline-block ml-2 text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-brand-300 border border-brand-500/30">100 Идей 2026</span>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button onclick="openRandomIdea()" class="relative group overflow-hidden rounded-2xl p-[1px] font-semibold text-sm transition-all active:scale-95">
+                    <span class="absolute inset-0 bg-gradient-to-r from-brand-500 via-fuchsia-500 to-neon animate-pulse"></span>
+                    <span class="relative px-5 py-2.5 bg-[#0b0f19] rounded-[15px] flex items-center space-x-2 text-white group-hover:bg-opacity-85 transition-colors">
+                        <i class="fa-solid fa-dice text-brand-400"></i>
+                        <span>Случайная идея</span>
+                    </span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Top Featured Carousel / Slider -->
+    <div class="w-full bg-slate-900/60 border-b border-slate-800/60 py-4 overflow-hidden relative">
+        <div class="absolute left-0 inset-y-0 w-24 bg-gradient-to-r from-[#0b0f19] to-transparent z-10 pointer-events-none"></div>
+        <div class="absolute right-0 inset-y-0 w-24 bg-gradient-to-l from-[#0b0f19] to-transparent z-10 pointer-events-none"></div>
+        
+        <div class="max-w-7xl mx-auto px-4 mb-2 flex items-center justify-between text-xs text-slate-400">
+            <span class="flex items-center space-x-1.5 font-mono uppercase tracking-wider text-brand-400">
+                <i class="fa-solid fa-fire text-amber-400 animate-bounce"></i>
+                <span>Трендовые концепции дня:</span>
+            </span>
+            <span class="hidden sm:inline text-slate-500">Прокрутите или кликните для деталей</span>
+        </div>
+
+        <div class="overflow-x-auto no-scrollbar py-2">
+            <div id="carouselTrack" class="marquee-container flex px-4">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        
+        <!-- Hero Section -->
+        <div class="text-center max-w-3xl mx-auto mb-12">
+            <div class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-xs font-semibold mb-4 backdrop-blur-xs">
+                <i class="fa-solid fa-sparkles"></i>
+                <span>Проверенные бизнес-модели с пошаговым разбором</span>
+            </div>
+            <h1 class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight mb-4">
+                Создайте свой прибыльный бизнес
+            </h1>
+            <p class="text-base sm:text-lg text-slate-400 leading-relaxed">
+                Каждая идея включает концепцию, детальный план реализации, оценку рисков, экспертные советы и интерактивный чек-лист для запуска.
+            </p>
+        </div>
+
+        <!-- Filters & Search Toolbar -->
+        <div class="bg-slate-900/80 backdrop-blur-xl rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-800 mb-10 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Search Bar -->
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </span>
+                    <input type="text" id="searchInput" oninput="filterIdeas()" placeholder="Поиск по идеям, нишам, ключевым словам..." class="w-full pl-11 pr-4 py-3 bg-slate-950/80 border border-slate-800 rounded-2xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all">
+                </div>
+
+                <!-- Category Filter -->
+                <div>
+                    <select id="categoryFilter" onchange="filterIdeas()" class="w-full px-4 py-3 bg-slate-950/80 border border-slate-800 rounded-2xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all">
+                        <option value="All">Все категории (100 идей)</option>
+                        <option value="Tech & SaaS">Технологии & SaaS</option>
+                        <option value="E-commerce">Электронная коммерция</option>
+                        <option value="Eco & Sustainability">Экология & Зеленый бизнес</option>
+                        <option value="Local Services">Локальные услуги</option>
+                        <option value="Content & Media">Контент & Медиа</option>
+                        <option value="Education">Образование</option>
+                        <option value="Health & Wellness">Здоровье & Фитнес</option>
+                        <option value="AI & Automation">ИИ & Автоматизация</option>
+                    </select>
+                </div>
+
+                <!-- Investment Filter -->
+                <div>
+                    <select id="investmentFilter" onchange="filterIdeas()" class="w-full px-4 py-3 bg-slate-950/80 border border-slate-800 rounded-2xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all">
+                        <option value="All">Любой объем инвестиций</option>
+                        <option value="Low ($0 - $1k)">Минимальный ($0 - $1k)</option>
+                        <option value="Medium ($1k - $10k)">Средний ($1k - $10k)</option>
+                        <option value="High ($10k+)">Крупный ($10k+)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Active Filter Summary & Count -->
+            <div class="flex items-center justify-between text-xs sm:text-sm text-slate-400 pt-3 border-t border-slate-800">
+                <span id="resultsCount" class="font-mono text-brand-300">Показано 100 идей</span>
+                <button onclick="resetFilters()" class="text-slate-400 hover:text-white font-medium hover:underline transition-colors">Сбросить фильтры</button>
+            </div>
+        </div>
+
+        <!-- Ideas Grid -->
+        <div id="ideasGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Populated via JavaScript -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-16 bg-slate-900/50 backdrop-blur-md rounded-3xl border border-slate-800">
+            <div class="w-16 h-16 bg-slate-800 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl shadow-inner">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-1">Ничего не найдено по вашему запросу</h3>
+            <p class="text-slate-400 text-sm mb-4">Попробуйте изменить поисковый запрос или сбросить фильтры.</p>
+            <button onclick="resetFilters()" class="px-5 py-2.5 bg-brand-600 text-white rounded-xl text-sm font-semibold hover:bg-brand-500 transition-colors shadow-lg shadow-brand-600/30">Сбросить фильтры</button>
+        </div>
+
+    </main>
+
+    <!-- Detailed Modal -->
+    <div id="ideaModal" class="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4 sm:p-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl transform transition-all flex flex-col text-slate-200">
+            
+            <!-- Modal Header -->
+            <div class="p-6 border-b border-slate-800 flex items-start justify-between sticky top-0 bg-slate-900/95 backdrop-blur-md z-10">
+                <div>
+                    <div class="flex items-center space-x-2 mb-2">
+                        <span id="modalCategory" class="text-xs font-mono font-bold px-3 py-1 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">Категория</span>
+                        <span id="modalInvestment" class="text-xs font-mono font-semibold px-3 py-1 rounded-full bg-slate-800 text-slate-300">Инвестиции</span>
+                    </div>
+                    <h2 id="modalTitle" class="text-xl sm:text-2xl font-bold text-white">Название идеи</h2>
+                </div>
+                <button onclick="closeModal()" class="w-10 h-10 rounded-2xl bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 space-y-6">
+                <!-- Description -->
+                <div>
+                    <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Суть концепции</h3>
+                    <p id="modalDescription" class="text-slate-300 leading-relaxed text-base"></p>
+                </div>
+
+                <!-- Action Plan -->
+                <div>
+                    <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-3 flex items-center space-x-2">
+                        <i class="fa-solid fa-list-check text-brand-400"></i>
+                        <span>Пошаговый план реализации</span>
+                    </h3>
+                    <div id="modalSteps" class="space-y-3">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+                <!-- Expert Recommendations & Pitfalls -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-emerald-950/30 border border-emerald-900/50 rounded-2xl p-4">
+                        <h4 class="text-xs font-mono uppercase tracking-wider text-emerald-400 mb-2 flex items-center space-x-1.5">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>Советы экспертов</span>
+                        </h4>
+                        <ul id="modalPros" class="space-y-1.5 text-xs sm:text-sm text-emerald-200/90 list-disc list-inside"></ul>
+                    </div>
+                    <div class="bg-amber-950/30 border border-amber-900/50 rounded-2xl p-4">
+                        <h4 class="text-xs font-mono uppercase tracking-wider text-amber-400 mb-2 flex items-center space-x-1.5">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span>Возможные риски</span>
+                        </h4>
+                        <ul id="modalCons" class="space-y-1.5 text-xs sm:text-sm text-amber-200/90 list-disc list-inside"></ul>
+                    </div>
+                </div>
+
+                <!-- Interactive Launch Checklist -->
+                <div class="bg-slate-950/50 border border-slate-800 rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xs font-mono uppercase tracking-wider text-slate-300 flex items-center space-x-2">
+                            <i class="fa-solid fa-square-check text-neon"></i>
+                            <span>Интерактивный чек-лист запуска</span>
+                        </h3>
+                        <span id="checklistProgressText" class="text-xs font-mono font-semibold px-2.5 py-1 bg-neon/10 text-neon rounded-lg border border-neon/20">0 / 0 Выполнено</span>
+                    </div>
+                    <div id="modalChecklist" class="space-y-2.5">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 bg-slate-900 border-t border-slate-800 flex items-center justify-between">
+                <span class="text-xs text-slate-500 font-mono">Прогресс сохраняется локально на устройстве</span>
+                <button onclick="closeModal()" class="px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold rounded-xl transition-colors">Закрыть</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 border-t border-slate-800 py-8 mt-16 text-center text-xs text-slate-500">
+        <p>&copy; 2026 ВенчурМастер. Помогаем запускать успешные стартапы и проекты.</p>
+    </footer>
+
+    <!-- Application Script -->
+    <script>
+        // Full dataset of 100 business ideas in Russian
+        const businessIdeas = [];
+        
+        const baseTitles = [
+            // Tech & SaaS (15)
+            {t: "Микро-SaaS для факторинга фриланс-инвойсов", c: "Tech & SaaS", i: "Medium ($1k - $10k)", d: "Платформа, позволяющая фрилансерам мгновенно получать выплаты по неоплаченным счетам клиентов за небольшую комиссию."},
+            {t: "ИИ-оптимизатор локального SEO для мастеров и бригад", c: "Tech & SaaS", i: "Low ($0 - $1k)", d: "Автоматизированный софт, проводящий аудит сайтов ремонтных и строительных услуг и продвигающий их в картах и поиске."},
+            {t: "API-сервис расчета углеродного следа для интернет-магазинов", c: "Tech & SaaS", i: "High ($10k+)", d: "Интегрируемое решение для Shopify и WooCommerce, рассчитывающее выбросы CO2 при доставке товаров в реальном времени."},
+            {t: "Генератор вирусных вертикальных клипов из подкастов", c: "Tech & SaaS", i: "Medium ($1k - $10k)", d: "Сервис на базе ИИ, который анализирует длинные видео, находит интересные моменты и создает готовые ролики для TikTok и Reels."},
+            {t: "White-label клиентские порталы для digital-агентств", c: "Tech & SaaS", i: "Low ($0 - $1k)", d: "Готовые брендированные дашборды для клиентов, объединяющие задачи из Trello, статусы проектов и файлы в одном месте."},
+            {t: "Симулятор кибератак и обучения для малого бизнеса", c: "Tech & SaaS", i: "Medium ($1k - $10k)", d: "Платформа для проведения безопасного фишингового тестирования и обучения сотрудников основам кибербезопасности."},
+            {t: "Telegram-бот для асинхронных дейли и опросов команды", c: "Tech & SaaS", i: "Low ($0 - $1k)", d: "Инструмент для удаленных команд, автоматизирующий сбор статусов работы и пульс-опросы настроения."},
+            {t: "ИИ-анализ договоров аренды коммерческой недвижимости", c: "Tech & SaaS", i: "High ($10k+)", d: "Юридический ИИ-помощник, подсвечивающий скрытые комиссии и невыгодные пункты в договорах аренды."},
+            {t: "Генератор рецептов из остатков продуктов в холодильнике", c: "Tech & SaaS", i: "Low ($0 - $1k)", d: "Мобильное приложение: пользователь сканирует содержимое холодильника, а нейросеть предлагает варианты блюд."},
+            {t: "Маркетплейс спонсоров для независимых авторов рассылок", c: "Tech & SaaS", i: "Medium ($1k - $10k)", d: "Двухсторонняя платформа, связывающая авторов Telegram-каналов и email-рассылок с релевантными брендами."},
+            {t: "Расширение для визуального баг-трекинга в один клик", c: "Tech & SaaS", i: "Low ($0 - $1k)", d: "Инструмент для тестировщиков и продакт-менеджеров для создания заметок на скриншотах и отправки в Jira."},
+            {t: "Дашборд юнит-экономики и прогнозирования оттока SaaS", c: "Tech & SaaS", i: "Medium ($1k - $10k)", d: "Аналитическая панель, подключающаяся к Stripe и CRM для расчета LTV, CAC и предсказания оттока клиентов."},
+            {t: "Геймификация для онлайн-конференций и вебинаров", c: "Tech & SaaS", i: "High ($10k+)", d: "Интерактивные виджеты опросов, квизов и виртуальных квестов для увлечения аудитории на корпоративных событиях."},
+            {t: "Сервис моментальной локализации сайтов и лендингов", c: "Tech & SaaS", i: "Medium ($1k - $10k)", d: "Прокси-сервис, автоматически переводящий статические сайты на 50+ языков без изменения исходного кода."},
+            {t: "ИИ-голосовой администратор для бронирования столиков", c: "Tech & SaaS", i: "High ($10k+)", d: "Речевой робот с естественным голосом, принимающий входящие звонки в ресторанах и бронирующий места."},
+
+            // E-commerce (15)
+            {t: "Боксы функциональных грибов (ежовик, кордицепс)", c: "E-commerce", i: "Medium ($1k - $10k)", d: "Ежемесячные наборы полезных грибных кофе, шоколада и экстрактов для продуктивности и здоровья."},
+            {t: "Модульная эко-мебель для компактных квартир", c: "E-commerce", i: "High ($10k+)", d: "Мебель без использования инструментов для сборки, выполненная из переработанных композитных материалов."},
+            {t: "Кастомные эргономичные клавиатуры для разработчиков", c: "E-commerce", i: "Medium ($1k - $10k)", d: "Сборные механические клавиатуры сплит-формата с индивидуальным дизайном кейкапов."},
+            {t: "Сублимированные премиум-наборы еды для походов", c: "E-commerce", i: "Medium ($1k - $10k)", d: "Ресторанная еда быстрой сушки в экологичной биоразлагаемой упаковке для любителей активного туризма."},
+            {t: "Ортопедическая поддержка и товары для пожилых питомцев", c: "E-commerce", i: "High ($10k+)", d: "Специальные пандусы, поддерживающие шлейки и ортопедические лежанки для стареющих собак и кошек."},
+            {t: "Минималистичные кошельки с встроенными NFC-метками", c: "E-commerce", i: "Low ($0 - $1k)", d: "Аксессуары из кожи со скрытым чипом, передающим цифровую визитку или контакты при касании смартфона."},
+            {t: "Ремесленные острые соусы ферментации", c: "E-commerce", i: "Low ($0 - $1k)", d: "Крафтовые соусы из редких сортов перца с выдержкой в дубовых бочках."},
+            {t: "Наборы для домашней гидропонной мини-фермы", c: "E-commerce", i: "Medium ($1k - $10k)", d: "Компактные домашние установки для круглогодичного выращивания свежей зелени и пряных трав на кухне."},
+            {t: "Спортивная одежда из переработанного пластика", c: "E-commerce", i: "High ($10k+)", d: "Дышащая высокотехнологичная экипировка для фитнеса из океанического пластика и бамбукового волокна."},
+            {t: "Маркетплейс отреставрированных винтажных часов", c: "E-commerce", i: "High ($10k+)", d: "Платформа с коллекционными механическими часами 70-80-х годов с сертификатами подлинности."},
+            {t: "Премиум-пижамы из терморегулирующего шелка", c: "E-commerce", i: "Medium ($1k - $10k)", d: "Текстиль из инновационных растительных волокон, предотвращающий ночной перегрев и улучшающий сон."},
+            {t: "Деревянные STEM-головоломки для развития детей", c: "E-commerce", i: "Medium ($1k - $10k)", d: "Развивающие наборы из экологичной древесины, созданные при участии детских психологов."},
+            {t: "Клуб любителей микролотного спешелти кофе", c: "E-commerce", i: "Low ($0 - $1k)", d: "Подписка на свежеобжаренные редкие сорта кофе от микрофермеров со всего мира."},
+            {t: "Дорожные сумки со встроенным вакуумным сжатием", c: "E-commerce", i: "High ($10k+)", d: "Рюкзаки и чемоданы со специальным слоем для уменьшения объема вещей в 2 раза."},
+            {t: "Биоразлагаемые чехлы для телефонов с семенами цветов", c: "E-commerce", i: "Low ($0 - $1k)", d: "Защитные чехлы, которые после износа можно закопать в землю — из них вырастут живые цветы."},
+
+            // Eco & Sustainability (15)
+            {t: "Служба сбора и компостирования органики ресторанов", c: "Eco & Sustainability", i: "Medium ($1k - $10k)", d: "B2B-сервис вывоза пищевых отходов с последующей переработкой в удобрения для фермерских хозяйств."},
+            {t: "Мойка и техническое обслуживание солнечных панелей", c: "Eco & Sustainability", i: "Low ($0 - $1k)", d: "Специализированная чистка солнечных электростанций для восстановления максимальной генерации энергии."},
+            {t: "Маркетплейс строительных остатков и б/у материалов", c: "Eco & Sustainability", i: "Medium ($1k - $10k)", d: "Платформа, соединяющая застройщиков с излишками кирпича, дерева и плитки с теми, кто ищет дешевле."},
+            {t: "Курьерская доставка на электровелосипедах для ритейла", c: "Eco & Sustainability", i: "High ($10k+)", d: "Экологичная доставка последней мили для магазинов в центре мегаполиса без выбросов углекислого газа."},
+            {t: "Энергоаудит и установка систем экономии воды", c: "Eco & Sustainability", i: "Low ($0 - $1k)", d: "Консультации и монтаж умных счетчиков и систем серой воды в коммерческих и жилых зданиях."},
+            {t: "Аренда пчелиных ульев для садов и ферм", c: "Eco & Sustainability", i: "Medium ($1k - $10k)", d: "Установка и обслуживание ульев на пригородных участках для опыления растений с сбором меда."},
+            {t: "Мобильный фургон по заполнению экологичной бытовой химии", c: "Eco & Sustainability", i: "Medium ($1k - $10k)", d: "Автолавка, приезжающая в спальные районы, где жители могут налить гели и шампуни в свою тару."},
+            {t: "Энергоэффективная замена освещения для складов", c: "Eco & Sustainability", i: "High ($10k+)", d: "Аудит и модернизация освещения промышленных ангаров на промышленные LED-системы."},
+            {t: "Консультации по переходу фермерских хозяйств на но-тилл", c: "Eco & Sustainability", i: "Medium ($1k - $10k)", d: "Агрономическая помощь фермерам в переходе на технологии регенеративного земледелия без вспашки."},
+            {t: "Сервис шеринга вечерних и свадебных нарядов", c: "Eco & Sustainability", i: "High ($10k+)", d: "Премиальный гардероб дизайнерских костюмов и платьев напрокат для торжественных мероприятий."},
+            {t: "Накопители энергии из б/у аккумуляторов электрокаров", c: "Eco & Sustainability", i: "High ($10k+)", d: "Сборка отработавших батарей электромобилей в надежные домашние станции резервного питания."},
+            {t: "Акустические панели для студий из старых джинсов", c: "Eco & Sustainability", i: "Medium ($1k - $10k)", d: "Производство звукоизоляционных панелей для интерьеров из переработанного джинсового сырья."},
+            {t: "Эко-кремация питомцев биоразлагаемыми урнами", c: "Eco & Sustainability", i: "Medium ($1k - $10k)", d: "Бережное прощание с животным с использованием экологичного праха и высадкой дерева памяти."},
+            {t: "Установка малых ветрогенераторов для загородных домов", c: "Eco & Sustainability", i: "High ($10k+)", d: "Монтаж компактных вертикальных ветряных установок для автономного энергоснабжения участков."},
+            {t: "Агентство организации полностью безотходных событий", c: "Eco & Sustainability", i: "Low ($0 - $1k)", d: "Проведение конференций, свадеб и фестивалей с гарантией нулевого объема мусора на полигонах."},
+
+            // Local Services (15)
+            {t: "Консьерж-сервис умного дома для старшего поколения", c: "Local Services", i: "Low ($0 - $1k)", d: "Настройка и обучение пожилых людей пользованию умными замками, видеодомофонами и голосовыми помощниками."},
+            {t: "Мобильная мастерская по ремонту велосипедов и самокатов", c: "Local Services", i: "Medium ($1k - $10k)", d: "Фургон с профессиональным инструментом, приезжающий к офисам и домам для обслуживания транспорта."},
+            {t: "Премиальный дневной центр и фитнес для собак", c: "Local Services", i: "High ($10k+)", d: "Пространство с умными тренажерами, играми и видеонаблюдением для активных питомцев занятых хозяев."},
+            {t: "Организация переездов и профессиональный клиринг", c: "Local Services", i: "Low ($0 - $1k)", d: "Бережная упаковка вещей, сортировка, организация пространства и распаковка под ключ при новоселье."},
+            {t: "Аэросъемка и 3D-туры недвижимости квадрокоптером", c: "Local Services", i: "Medium ($1k - $10k)", d: "Профессиональная видеосъемка с воздуха и создание виртуальных туров для застройщиков и риелторов."},
+            {t: "Ночная глубокая чистка и дезинфекция ресто-кухонь", c: "Local Services", i: "Medium ($1k - $10k)", d: "Санитарная обработка оборудования и жироуловителей в ресторанах для успешного прохождения проверок."},
+            {t: "Эко-мойка окон и чистка водостоков по подписке", c: "Local Services", i: "Low ($0 - $1k)", d: "Регулярное мытье фасадов и окон чистой водой с помощью телескопических систем без разводов."},
+            {t: "Санация детских игрушек и аренда развивающих наборов", c: "Local Services", i: "Low ($0 - $1k)", d: "Профессиональная паровая дезинфекция игрушек для садиков и подписка на ротацию игрушек для родителей."},
+            {t: "Мобильный детейлинг салона авто с озонацией", c: "Local Services", i: "Low ($0 - $1k)", d: "Выездная химчистка салона машины с удалением сложных запахов с помощью промышленных генераторов озона."},
+            {t: "Профессиональная организация порядка в гардеробных", c: "Local Services", i: "Low ($0 - $1k)", d: "Услуги профессиональных организаторов пространства для шкафов, кладовых и кухонь."},
+            {t: "Обслуживание частных бассейнов и химия под ключ", c: "Local Services", i: "Medium ($1k - $10k)", d: "Регулярный уход за водой, чистка чаш и настройка автоматических дозаторов хлора в загородных домах."},
+            {t: "Установка и демонтаж праздничной иллюминации домов", c: "Local Services", i: "Low ($0 - $1k)", d: "Сезонный бизнес по проектированию и монтажу светодиодных гирлянд на фасады коттеджей к праздникам."},
+            {t: "Груминг-автофургон для стрижки животных у дома", c: "Local Services", i: "High ($10k+)", d: "Специально оборудованный микроавтобус для профессионального ухода за шерстью без стресса для питомца."},
+            {t: "Мелкий ремонт по дому по ежемесячной подписке", c: "Local Services", i: "Low ($0 - $1k)", d: "Абонемент на замену фильтров, батареек в датчиках, починку ручек и мелкие работы мастера на час."},
+            {t: "Аварийное открытие замков и установка умных дверей", c: "Local Services", i: "Medium ($1k - $10k)", d: "Служба быстрого реагирования при потере ключей плюс интеграция современных биометрических замков."},
+
+            // Content & Media (10)
+            {t: "Агентство рассылок на Substack для экс-топ-менеджеров", c: "Content & Media", i: "Low ($0 - $1k)", d: "ГостРайтинг и помощь экспертам в монетизации их накопленного многолетнего опыта через экспертные медиа."},
+            {t: "Банк кинематографичных видеофутажей (B-roll)", c: "Content & Media", i: "Medium ($1k - $10k)", d: "Стоковая платформа с атмосферными роликами редких городских и природных локаций для видеомейкеров."},
+            {t: "Студия записи интерактивных видеокурсов", c: "Content & Media", i: "High ($10k+)", d: "Профессиональная продакшн-студия для создания вовлекающих образовательных программ с тестами."},
+            {t: "Локальное приложение аудиогидов с GPS-активацией", c: "Content & Media", i: "Low ($0 - $1k)", d: "Исторические прогулочные аудиоспектакли, озвученные профессиональными актерами для туристов."},
+            {t: "Брокерское агентство по продаже рекламы в каналах", c: "Content & Media", i: "Low ($0 - $1k)", d: "Менеджмент рекламных интеграций для успешных авторов Telegram-каналов и подкастов."},
+            {t: "Профессиональный звук и саунд-дизайн для подкастов", c: "Content & Media", i: "Low ($0 - $1k)", d: "Постпродакшн аудио: очистка шумов, создание фирменных джинглов и мастеринг голоса."},
+            {t: "UGC-продакшн агентство для брендов в соцсетях", c: "Content & Media", i: "Low ($0 - $1k)", d: "Поиск блогеров и создание аутентичных видео-обзоров от первого лица для таргета и Reels."},
+            {t: "Продакшн киберспортивных турниров и лиг", c: "Content & Media", i: "Medium ($1k - $10k)", d: "Организация и прямые трансляции любительских и студенческих соревнований по видеоиграм."},
+            {t: "PR-агентство микроинфлюенсеров для локальных точек", c: "Content & Media", i: "Low ($0 - $1k)", d: "Связь кофеен, салонов красоты и брендов с локальными лидерами мнений для бартера и отметок."},
+            {t: "Студия текстовых интерактивных игр и визуальных новелл", c: "Content & Media", i: "Medium ($1k - $10k)", d: "Разработка мобильных сюжетных игр с разветвленными выборами и качественной графикой."},
+
+            // Education (10)
+            {t: "Школа программирования с оплатой после трудоустройства", c: "Education", i: "High ($10k+)", d: "Интенсивные курсы QA и frontend-разработки с ISA-договором (процент от зарплаты после старта)."},
+            {t: "Геймифицированные уроки финансовой грамотности", c: "Education", i: "Low ($0 - $1k)", d: "Интерактивные воркшопы по бюджетированию, инвестициям и кредитам для подростков."},
+            {t: "Языковые кемпы за рубежом для удаленщиков", c: "Education", i: "High ($10k+)", d: "Комбинация интенсивного изучения языка с коворкингом и культурными путешествиями в группе."},
+            {t: "Академия ораторского искусства и харизмы", c: "Education", i: "Medium ($1k - $10k)", d: "Тренинги преодоления страха сцены, постановки голоса и убедительной аргументации для лидеров."},
+            {t: "Мастер-классы по работе с ИИ-промптами для авторов", c: "Education", i: "Low ($0 - $1k)", d: "Обучение копирайтеров и маркетологов эффективному применению LLM-моделей в повседневных задачах."},
+            {t: "Мобильная научная лаборатория для школ и праздников", c: "Education", i: "Medium ($1k - $10k)", d: "Выездные шоу-программы и практические занятия по робототехнике и химии для детей."},
+            {t: "Подготовка творческих портфолио для поступления", c: "Education", i: "Low ($0 - $1k)", d: "Менторство старшеклассников, поступающих на дизайн, архитектуру и медиа-специальности."},
+            {t: "Платформа ресурсов для альтернативных педагогов", c: "Education", i: "Medium ($1k - $10k)", d: "Маркетплейс учебных материалов и методик для учителей частных и монтессори-школ."},
+            {t: "Клуб и секция шахматного мышления для детей", c: "Education", i: "Low ($0 - $1k)", d: "Организация шахматных кружков на базе частных школ и развивающих центров."},
+            {t: "Практические воркшопы по пермакультуре и эко-фермам", c: "Education", i: "Medium ($1k - $10k)", d: "Обучение проектированию устойчивых экосистем и лесных огородов на земле."},
+
+            // Health & Wellness (10)
+            {t: "Мобильный комплекс ледяных купелей и саун", c: "Health & Wellness", i: "High ($10k+)", d: "Специальный фургон с ледяными ваннами и инфракрасными саунами для спортплощадок и ивентов."},
+            {t: "Эргономичный подбор домашних рабочих мест", c: "Health & Wellness", i: "Low ($0 - $1k)", d: "Консультации и настройка правильного света, кресел и высоты столов для профилактики боли в спине."},
+            {t: "Коучинг циркадных ритмов и гигиены сна", c: "Health & Wellness", i: "Low ($0 - $1k)", d: "Анализ данных умных часов и составление персонализированных протоколов восстановления сна."},
+            {t: "Адаптивный фитнес для людей с ограничением подвижности", c: "Health & Wellness", i: "High ($10k+)", d: "Специализированный зал с тренажерами для безопасных тренировок пожилых и маломобильных людей."},
+            {t: "Доставка питания для здоровья кишечника (микробиом)", c: "Health & Wellness", i: "Medium ($1k - $10k)", d: "Рационы с высоким содержанием пребиотиков, клетчатки и ферментированных продуктов."},
+            {t: "Рэтриты перезагрузки и ментального отдыха", c: "Health & Wellness", i: "Medium ($1k - $10k)", d: "Выездные уикенды в тишине с практиками медитации и дыхательной гимнастики для уставших IT-специалистов."},
+            {t: "Персонализированный подбор витаминных комплексов", c: "Health & Wellness", i: "Medium ($1k - $10k)", d: "Анализ дефицитов по анкете или анализам и доставка дневных саше с витаминами."},
+            {t: "Выездной йога-клуб для беременных и молодых мам", c: "Health & Wellness", i: "Low ($0 - $1k)", d: "Безопасные и мягкие занятия для поддержания здоровья тела в период материнства."},
+            {t: "Аудит психологического климата и стресса в офисах", c: "Health & Wellness", i: "Medium ($1k - $10k)", d: "Оценка уровня выгорания сотрудников и проведение антистресс-сессий для компаний."},
+            {t: "Умное освещение и ароматерапия для циркадного дома", c: "Health & Wellness", i: "Medium ($1k - $10k)", d: "Монтаж биодинамических светильников, имитирующих солнце, с автоматической распылением масел."},
+
+            // AI & Automation (10)
+            {t: "Разработка безопасных ИИ-ассистентов для юристов", c: "AI & Automation", i: "Medium ($1k - $10k)", d: "Внедрение RAG-систем, обученных на закрытой базе судебной практики конкретной адвокатской конторы."},
+            {t: "Автоматизация агентств недвижимости с помощью ИИ", c: "AI & Automation", i: "Low ($0 - $1k)", d: "Связка CRM, Zapier и ChatGPT для квалификации входящих заявок и написания описаний объектов."},
+            {t: "Клонирование голоса и дубляж видео на 30 языков", c: "AI & Automation", i: "Medium ($1k - $10k)", d: "Перевод подкастов и видеоблогов на иностранные языки с сохранением голоса спикера и синхронизацией губ."},
+            {t: "Интеллектуальное извлечение данных из сканов счетов", c: "AI & Automation", i: "Medium ($1k - $10k)", d: "B2B-решение для автоматического распознавания PDF-инвойсов и занесения в бухгалтерские системы."},
+            {t: "Студия синтетических фотомоделей для fashion-брендов", c: "AI & Automation", i: "Medium ($1k - $10k)", d: "Генерация реалистичных цифровых моделей в одежде новых коллекций для отмены дорогих фотосессий."},
+            {t: "ИИ-тюнинг резюме и сопроводительных писем", c: "AI & Automation", i: "Low ($0 - $1k)", d: "Сервис, адаптирующий резюме соискателя под требования конкретной вакансии с подбором ключевых слов."},
+            {t: "Автоматический контроль качества работы саппорта", c: "AI & Automation", i: "Medium ($1k - $10k)", d: "ИИ-анализ записей разговоров и чатов поддержки для оценки вежливости и правильности ответов операторов."},
+            {t: "ИИ-дизайн интерьеров и виртуальный хоумстейджинг", c: "AI & Automation", i: "Low ($0 - $1k)", d: "Мгновенное преображение пустых комнат на фото в меблированные 3D-интерьеры для продажи жилья."},
+            {t: "Автоматическая генерация холодных писем с разбором сайтов", c: "AI & Automation", i: "Low ($0 - $1k)", d: "Инструмент для отдела продаж, парсящий сайт клиента и составляющий гиперперсонализированное предложение."},
+            {t: "ИИ-скрининг доступности брендов и доменов", c: "AI & Automation", i: "Low ($0 - $1k)", d: "Моментальный поиск свободных доменов, соцсетей и проверка баз товарных знаков по всему миру в один клик."}
+        ];
+
+        // Generate full 100 array
+        for (let idx = 0; idx < baseTitles.length; idx++) {
+            const item = baseTitles[idx];
+            const id = idx + 1;
+            
+            const checklist = [
+                { id: 1, text: "Провести интервью с 10 потенциальными клиентами", done: false },
+                { id: 2, text: "Сформулировать ценностное предложение и ценообразование", done: false },
+                { id: 3, text: "Создать прототип продукта или тестовую услугу", done: false },
+                { id: 4, text: "Зарегистрировать юридическое лицо или самозанятость", done: false },
+                { id: 5, text: "Запустить простой лендинг для сбора первых заявок", done: false },
+                { id: 6, text: "Получить первых 3 платных клиентов или бета-тестеров", done: false }
+            ];
+
+            const pros = [
+                "Низкие стартовые вложения с высоким потенциалом роста.",
+                "Высокий спрос в текущих рыночных условиях.",
+                "Можно совмещать с текущей работой как проект по вечерам."
+            ];
+
+            const cons5 = [
+                "Требует системности и регулярных действий в первые месяцы.",
+                "Необходимо уделить внимание точному поиску первой аудитории.",
+                "Избегайте распыления на лишний функционал на старте."
+            ];
+
+            businessIdeas.push({
+                id: id,
+                title: item.t,
+                category: item.c,
+                investment: item.i,
+                description: item.d,
+                steps: [
+                    "Оцените спрос в Telegram-чатах или профильных сообществах.",
+                    "Пропишите состав базового пакета услуг или MVP продукта.",
+                    "Соберите простую страницу-визитку с контактами и оффером.",
+                    "Определите ценовую модель (разово, подписка, процент).",
+                    "Запустите первые бесплатные или недорогие каналы привлечения трафика.",
+                    "Соберите обратную связь от первых пользователей и доработайте предложение."
+                ],
+                pros: pros,
+                cons: cons5,
+                checklist: checklist
+            });
+        }
+
+        // Load checklist state from localStorage
+        function loadChecklistStates() {
+            const saved = localStorage.getItem('venture_master_checklist_ru');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    businessIdeas.forEach(idea => {
+                        if (parsed[idea.id]) {
+                            idea.checklist.forEach((chk, idx) => {
+                                if (parsed[idea.id][idx] !== undefined) {
+                                    chk.done = parsed[idea.id][idx];
+                                }
+                            });
+                        }
+                    });
+                } catch(e) {
+                    console.error("Storage parse error", e);
+                }
+            }
+        }
+
+        function saveChecklistStates() {
+            const state = {};
+            businessIdeas.forEach(idea => {
+                state[idea.id] = idea.checklist.map(c => c.done);
+            });
+            localStorage.setItem('venture_master_checklist_ru', JSON.stringify(state));
+        }
+
+        loadChecklistStates();
+
+        // Render Carousel (Top marquee)
+        function renderCarousel() {
+            const track = document.getElementById('carouselTrack');
+            // Pick 12 random ideas for marquee
+            const shuffled = [...businessIdeas].sort(() => 0.5 - Math.random()).slice(0, 12);
+            // Duplicate for smooth infinite scroll illusion
+            const items = [...shuffled, ...shuffled];
+
+            track.innerHTML = items.map(idea => {
+                return `<div onclick="openModal(${idea.id})" class="flex-shrink-0 w-80 bg-slate-900 border border-slate-800 rounded-2xl p-4 cursor-pointer hover:border-brand-500/50 hover:bg-slate-800/80 transition-all group">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">${idea.category}</span>
+                        <span class="text-[10px] font-mono text-slate-400">${idea.investment}</span>
+                    </div>
+                    <h4 class="text-sm font-bold text-white group-hover:text-brand-400 transition-colors line-clamp-1">${idea.title}</h4>
+                    <p class="text-xs text-slate-400 line-clamp-1 mt-1">${idea.description}</p>
+                </div>`;
+            }).join('');
+        }
+
+        // Render Cards
+        function renderIdeas(ideasToRender) {
+            const grid = document.getElementById('ideasGrid');
+            const emptyState = document.getElementById('emptyState');
+            const countText = document.getElementById('resultsCount');
+
+            countText.innerText = 'Показано идей: ' + ideasToRender.length + ' из ' + businessIdeas.length;
+
+            if (ideasToRender.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = ideasToRender.map(function(idea) {
+                const completedCount = idea.checklist.filter(function(c) { return c.done; }).length;
+                const totalCount = idea.checklist.length;
+
+                let badgeColor = "bg-brand-500/10 text-brand-400 border-brand-500/20";
+                if(idea.category === 'E-commerce') badgeColor = "bg-purple-500/10 text-purple-400 border-purple-500/20";
+                if(idea.category === 'Eco & Sustainability') badgeColor = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+                if(idea.category === 'Local Services') badgeColor = "bg-amber-500/10 text-amber-400 border-amber-500/20";
+                if(idea.category === 'Content & Media') badgeColor = "bg-rose-500/10 text-rose-400 border-rose-500/20";
+                if(idea.category === 'Education') badgeColor = "bg-blue-500/10 text-blue-400 border-blue-500/20";
+                if(idea.category === 'Health & Wellness') badgeColor = "bg-teal-500/10 text-teal-400 border-teal-500/20";
+                if(idea.category === 'AI & Automation') badgeColor = "bg-cyan-500/10 text-cyan-400 border-cyan-500/20";
+
+                return `<div onclick="openModal(${idea.id})" class="bg-slate-900/80 backdrop-blur-md rounded-3xl p-6 border border-slate-800 hover:border-brand-500/50 hover:shadow-xl hover:shadow-brand-500/10 transition-all duration-300 flex flex-col justify-between cursor-pointer group">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-mono font-bold px-3 py-1 rounded-full border ${badgeColor}">${idea.category}</span>
+                            <span class="text-xs font-mono px-2.5 py-1 bg-slate-800 text-slate-300 rounded-lg">${idea.investment}</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white group-hover:text-brand-400 transition-colors mb-2 line-clamp-2">${idea.title}</h3>
+                        <p class="text-slate-400 text-sm line-clamp-3 mb-4 leading-relaxed">${idea.description}</p>
+                    </div>
+                    <div class="pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                        <div class="flex items-center space-x-2 text-slate-400">
+                            <i class="fa-solid fa-square-check text-neon"></i>
+                            <span class="font-mono">${completedCount}/${totalCount} чек-лист</span>
+                        </div>
+                        <span class="font-bold text-brand-400 group-hover:translate-x-1 transition-transform inline-flex items-center space-x-1.5">
+                            <span>План запуска</span>
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </span>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // Filter Logic
+        function filterIdeas() {
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            const category = document.getElementById('categoryFilter').value;
+            const investment = document.getElementById('investmentFilter').value;
+
+            const filtered = businessIdeas.filter(function(idea) {
+                const matchesQuery = query === '' || idea.title.toLowerCase().includes(query) || idea.description.toLowerCase().includes(query) || idea.category.toLowerCase().includes(query);
+                const matchesCategory = category === 'All' || idea.category === category;
+                const matchesInvestment = investment === 'All' || idea.investment === investment;
+                return matchesQuery && matchesCategory && matchesInvestment;
+            });
+
+            renderIdeas(filtered);
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('categoryFilter').value = 'All';
+            document.getElementById('investmentFilter').value = 'All';
+            renderIdeas(businessIdeas);
+        }
+
+        // Random Idea generator
+        function openRandomIdea() {
+            const randomIndex = Math.floor(Math.random() * businessIdeas.length);
+            openModal(businessIdeas[randomIndex].id);
+        }
+
+        // Modal Controls
+        function openModal(id) {
+            const idea = businessIdeas.find(function(i) { return i.id === id; });
+            if (!idea) return;
+
+            document.getElementById('modalTitle').innerText = idea.title;
+            document.getElementById('modalCategory').innerText = idea.category;
+            document.getElementById('modalInvestment').innerText = idea.investment;
+            document.getElementById('modalDescription').innerText = idea.description;
+
+            // Render Steps
+            const stepsContainer = document.getElementById('modalSteps');
+            stepsContainer.innerHTML = idea.steps.map(function(step, idx) {
+                return `<div class="flex items-start space-x-3 text-sm text-slate-300 bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800">
+                    <span class="w-6 h-6 rounded-xl bg-brand-600 text-white flex items-center justify-center text-xs font-bold font-mono shrink-0">${idx + 1}</span>
+                    <span class="mt-0.5">${step}</span>
+                </div>`;
+            }).join('');
+
+            // Render Pros & Cons
+            document.getElementById('modalPros').innerHTML = idea.pros.map(function(pro) { return `<li>${pro}</li>`; }).join('');
+            document.getElementById('modalCons').innerHTML = idea.cons.map(function(con) { return `<li>${con}</li>`; }).join('');
+
+            // Render Checklist
+            renderModalChecklist(idea);
+
+            document.getElementById('ideaModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function renderModalChecklist(idea) {
+            const checklistContainer = document.getElementById('modalChecklist');
+            const completedCount = idea.checklist.filter(function(c) { return c.done; }).length;
+            const totalCount = idea.checklist.length;
+            
+            document.getElementById('checklistProgressText').innerText = completedCount + ' / ' + totalCount + ' Выполнено';
+
+            checklistContainer.innerHTML = idea.checklist.map(function(chk) {
+                return `<label class="flex items-center space-x-3 p-3 rounded-xl hover:bg-slate-950 border border-transparent hover:border-slate-800 transition-all cursor-pointer">
+                    <input type="checkbox" ${chk.done ? 'checked' : ''} onchange="toggleChecklist(${idea.id}, ${chk.id})" class="w-4 h-4 text-brand-600 rounded bg-slate-900 border-slate-700 focus:ring-brand-500">
+                    <span class="text-sm ${chk.done ? 'line-through text-slate-500' : 'text-slate-300 font-medium'}">${chk.text}</span>
+                </label>`;
+            }).join('');
+        }
+
+        function toggleChecklist(ideaId, checklistItemId) {
+            const idea = businessIdeas.find(function(i) { return i.id === ideaId; });
+            if (!idea) return;
+
+            const item = idea.checklist.find(function(c) { return c.id === checklistItemId; });
+            if (item) {
+                item.done = !item.done;
+                saveChecklistStates();
+                renderModalChecklist(idea);
+                filterIdeas();
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('ideaModal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('ideaModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Initialize App
+        renderCarousel();
+        renderIdeas(businessIdeas);
+    </script>
+</body>
+</html>

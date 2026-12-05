@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интервальный Таймер</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Montserrat & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        work: {
+                            400: '#ff5252',
+                            500: '#ff3333',
+                            600: '#e60000',
+                            glow: 'rgba(255, 51, 51, 0.35)'
+                        },
+                        rest: {
+                            400: '#00e676',
+                            500: '#00c853',
+                            600: '#009624',
+                            glow: 'rgba(0, 200, 83, 0.35)'
+                        },
+                        prep: {
+                            400: '#3d5aff',
+                            500: '#2979ff',
+                            600: '#1565c0',
+                            glow: 'rgba(41, 121, 255, 0.35)'
+                        },
+                        longrest: {
+                            400: '#00b0ff',
+                            500: '#0091ea',
+                            600: '#00695c',
+                            glow: 'rgba(0, 145, 234, 0.35)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Smooth circle transition */
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.3s linear, stroke 0.5s ease;
+        }
+
+        /* Glassmorphism card effects */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Pulse glowing effects based on phase */
+        .glow-work {
+            box-shadow: 0 0 35px rgba(255, 51, 51, 0.25);
+        }
+        .glow-rest {
+            box-shadow: 0 0 35px rgba(0, 200, 83, 0.25);
+        }
+        .glow-prep {
+            box-shadow: 0 0 35px rgba(41, 121, 255, 0.25);
+        }
+        .glow-longrest {
+            box-shadow: 0 0 35px rgba(0, 145, 234, 0.25);
+        }
+
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-white overflow-x-hidden">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-2xl shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="timer" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg sm:text-xl tracking-tight text-white leading-tight">ChronoPulse</h1>
+                    <p class="text-[11px] text-slate-400 font-medium">Интервальный и Помодоро Таймер</p>
+                </div>
+            </div>
+
+            <!-- Controls (Sound & Settings Toggle) -->
+            <div class="flex items-center gap-2">
+                <!-- Volume Control Toggle -->
+                <button id="mute-btn" onclick="toggleMute()" class="p-2.5 text-slate-400 hover:text-white bg-slate-900 border border-slate-800 rounded-xl transition-all hover:bg-slate-800" title="Вкл/Выкл звук">
+                    <i data-lucide="volume-2" id="volume-icon" class="w-5 h-5"></i>
+                </button>
+                
+                <!-- Settings Drawer Button -->
+                <button onclick="toggleSettingsModal(true)" class="p-2.5 text-slate-400 hover:text-white bg-slate-900 border border-slate-800 rounded-xl transition-all hover:bg-slate-800 flex items-center gap-2" title="Настройки">
+                    <i data-lucide="sliders" class="w-5 h-5"></i>
+                    <span class="text-xs font-semibold hidden sm:inline">Параметры</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 w-full flex-grow flex flex-col justify-center items-center gap-8">
+
+        <!-- PRESETS BAR -->
+        <section class="w-full max-w-2xl flex flex-wrap justify-center gap-2">
+            <button onclick="loadPreset('pomodoro')" class="preset-btn px-4 py-2 text-xs font-bold rounded-xl border border-slate-800 bg-slate-900/80 text-slate-300 hover:border-indigo-500 hover:text-white transition-all flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="brain" class="w-3.5 h-3.5 text-indigo-400"></i> Помодоро 25/5
+            </button>
+            <button onclick="loadPreset('tabata')" class="preset-btn px-4 py-2 text-xs font-bold rounded-xl border border-slate-800 bg-slate-900/80 text-slate-300 hover:border-red-500 hover:text-white transition-all flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="flame" class="w-3.5 h-3.5 text-red-400"></i> Табата 20/10
+            </button>
+            <button onclick="loadPreset('hiit')" class="preset-btn px-4 py-2 text-xs font-bold rounded-xl border border-slate-800 bg-slate-900/80 text-slate-300 hover:border-amber-500 hover:text-white transition-all flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i> HIIT 45/15
+            </button>
+            <button onclick="loadPreset('box')" class="preset-btn px-4 py-2 text-xs font-bold rounded-xl border border-slate-800 bg-slate-900/80 text-slate-300 hover:border-emerald-500 hover:text-white transition-all flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="swords" class="w-3.5 h-3.5 text-emerald-400"></i> Раунды 3/1
+            </button>
+        </section>
+
+        <!-- TIMER DISPLAY CARD -->
+        <section id="timer-card" class="glass-card glow-prep rounded-3xl p-6 sm:p-10 w-full max-w-md flex flex-col items-center justify-center transition-all duration-500 relative overflow-hidden">
+            
+            <!-- Phase Badge -->
+            <div id="phase-badge" class="px-4 py-1.5 rounded-full text-xs font-black tracking-widest uppercase bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 mb-4 transition-all duration-300">
+                ПОДГОТОВКА
+            </div>
+
+            <!-- Circle Progress Display -->
+            <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center my-2">
+                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 220 220">
+                    <!-- Background Circle Track -->
+                    <circle
+                        cx="110"
+                        cy="110"
+                        r="95"
+                        stroke="currentColor"
+                        stroke-width="12"
+                        fill="transparent"
+                        class="text-slate-800/60"
+                    />
+                    <!-- Animated Progress Ring -->
+                    <circle
+                        id="progress-ring"
+                        cx="110"
+                        cy="110"
+                        r="95"
+                        stroke="currentColor"
+                        stroke-width="12"
+                        stroke-linecap="round"
+                        fill="transparent"
+                        stroke-dasharray="596.9"
+                        stroke-dashoffset="0"
+                        class="progress-ring-circle text-indigo-500"
+                    />
+                </svg>
+
+                <!-- Center Content: Timer digits & Phase details -->
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span id="time-display" class="font-mono text-5xl sm:text-6xl font-black tracking-tighter text-white drop-shadow-md">
+                        00:03
+                    </span>
+                    <span id="total-time-left" class="text-xs font-semibold text-slate-400 mt-2">
+                        Всего осталось: 00:00
+                    </span>
+                </div>
+            </div>
+
+            <!-- Cycle & Set Indicators -->
+            <div class="w-full mt-6 grid grid-cols-2 gap-3 text-center border-t border-slate-800/80 pt-4">
+                <div class="bg-slate-950/60 p-2.5 rounded-2xl border border-slate-800/60">
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Цикл</span>
+                    <span id="cycle-indicator" class="font-mono text-base font-extrabold text-slate-200">1 / 8</span>
+                </div>
+                <div class="bg-slate-950/60 p-2.5 rounded-2xl border border-slate-800/60">
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Следующая фаза</span>
+                    <span id="next-phase-indicator" class="font-sans text-xs font-bold text-red-400 truncate block mt-0.5">Работа (00:30)</span>
+                </div>
+            </div>
+
+            <!-- MAIN CONTROLS -->
+            <div class="flex items-center justify-center gap-4 mt-8 w-full">
+                <!-- Prev/Back Phase Button -->
+                <button onclick="prevPhase()" class="p-3.5 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white rounded-2xl transition-all active:scale-95 shadow-lg" title="Предыдущая фаза">
+                    <i data-lucide="skip-back" class="w-5 h-5"></i>
+                </button>
+
+                <!-- Play / Pause Button -->
+                <button id="start-pause-btn" onclick="toggleTimer()" class="flex-1 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-black text-sm uppercase tracking-wider rounded-2xl transition-all shadow-xl shadow-indigo-600/30 flex items-center justify-center gap-2 active:scale-95">
+                    <i data-lucide="play" id="play-icon" class="w-5 h-5 fill-current"></i>
+                    <span id="play-text">СТАРТ</span>
+                </button>
+
+                <!-- Next Phase Skip Button -->
+                <button onclick="nextPhase()" class="p-3.5 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white rounded-2xl transition-all active:scale-95 shadow-lg" title="Следующая фаза (N)">
+                    <i data-lucide="skip-forward" class="w-5 h-5"></i>
+                </button>
+
+                <!-- Reset Button -->
+                <button onclick="resetTimer()" class="p-3.5 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-rose-400 rounded-2xl transition-all active:scale-95 shadow-lg" title="Сбросить (R)">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+        </section>
+
+        <!-- HOTKEYS HELPER -->
+        <div class="text-xs text-slate-400 flex flex-wrap justify-center gap-4 font-mono">
+            <span><kbd class="px-2 py-0.5 bg-slate-900 border border-slate-800 rounded text-slate-300">Пробел</kbd> — Старт/Пауза</span>
+            <span><kbd class="px-2 py-0.5 bg-slate-900 border border-slate-800 rounded text-slate-300">N</kbd> — Пропуск</span>
+            <span><kbd class="px-2 py-0.5 bg-slate-900 border border-slate-800 rounded text-slate-300">R</kbd> — Сброс</span>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 bg-slate-950 py-4 text-center text-xs text-slate-400">
+        ChronoPulse Interval Timer &bull; Готово к тренировкам и учебе
+    </footer>
+
+    <!-- SETTINGS MODAL / DRAWER -->
+    <div id="settings-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex justify-center items-center opacity-0 pointer-events-none transition-opacity duration-300 p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-6 transform scale-95 transition-transform duration-300" id="settings-card">
+            
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-5 h-5 text-indigo-400"></i>
+                    Настройка таймера
+                </h2>
+                <button onclick="toggleSettingsModal(false)" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+
+                <!-- Prep Time -->
+                <div class="space-y-1">
+                    <label class="text-xs font-semibold text-slate-300">Подготовка (сек)</label>
+                    <input type="number" id="input-prep" min="0" max="60" value="3" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white font-mono focus:border-indigo-500 focus:outline-none">
+                </div>
+
+                <!-- Work Time -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-semibold text-red-400">Работа (мин)</label>
+                        <input type="number" id="input-work-m" min="0" max="180" value="0" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white font-mono focus:border-red-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-red-400">Работа (сек)</label>
+                        <input type="number" id="input-work-s" min="0" max="59" value="30" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white font-mono focus:border-red-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Rest Time -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-semibold text-emerald-400">Отдых (мин)</label>
+                        <input type="number" id="input-rest-m" min="0" max="180" value="0" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white font-mono focus:border-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-emerald-400">Отдых (сек)</label>
+                        <input type="number" id="input-rest-s" min="0" max="59" value="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white font-mono focus:border-emerald-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Cycles Count -->
+                <div class="space-y-1">
+                    <label class="text-xs font-semibold text-slate-300">Количество циклов (раундов)</label>
+                    <input type="number" id="input-cycles" min="1" max="99" value="8" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white font-mono focus:border-indigo-500 focus:outline-none">
+                </div>
+
+                <!-- Long Rest Section Toggle -->
+                <div class="pt-2 border-t border-slate-800 space-y-3">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-xs font-semibold text-sky-400">Включить Длинный Отдых</span>
+                        <input type="checkbox" id="input-longrest-enable" onchange="toggleLongRestInputs()" class="w-4 h-4 rounded text-sky-500 bg-slate-950 border-slate-800">
+                    </label>
+
+                    <div id="longrest-settings" class="space-y-3 hidden">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-xs font-semibold text-sky-400">Дл. Отдых (мин)</label>
+                                <input type="number" id="input-longrest-m" min="0" max="180" value="2" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white font-mono focus:border-sky-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="text-xs font-semibold text-sky-400">Дл. Отдых (сек)</label>
+                                <input type="number" id="input-longrest-s" min="0" max="59" value="0" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white font-mono focus:border-sky-500 focus:outline-none">
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-semibold text-slate-400">Каждые N циклов</label>
+                            <input type="number" id="input-longrest-interval" min="2" max="50" value="4" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white font-mono focus:border-sky-500 focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Volume Slider -->
+                <div class="pt-2 border-t border-slate-800 space-y-2">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="font-semibold text-slate-300">Громкость сигналов</span>
+                        <span id="volume-val" class="font-mono text-slate-400">80%</span>
+                    </div>
+                    <input type="range" id="volume-slider" min="0" max="100" value="80" oninput="updateVolumeDisplay()" class="w-full">
+                </div>
+
+            </div>
+
+            <!-- Save / Apply Buttons -->
+            <div class="flex gap-3 pt-2">
+                <button onclick="saveSettings()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-indigo-600/30 text-sm">
+                    Сохранить и применить
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- AUDIO SYNTHESIZER & APP LOGIC -->
+    <script>
+        // --- PRESET DEFINITIONS ---
+        const PRESETS = {
+            pomodoro: { prep: 3, workM: 25, workS: 0, restM: 5, restS: 0, cycles: 4, longRestEnable: true, longRestM: 15, longRestS: 0, longRestInterval: 4 },
+            tabata: { prep: 5, workM: 0, workS: 20, restM: 0, restS: 10, cycles: 8, longRestEnable: false, longRestM: 0, longRestS: 0, longRestInterval: 4 },
+            hiit: { prep: 5, workM: 0, workS: 45, restM: 0, restS: 15, cycles: 10, longRestEnable: false, longRestM: 0, longRestS: 0, longRestInterval: 4 },
+            box: { prep: 5, workM: 3, workS: 0, restM: 1, restS: 0, cycles: 5, longRestEnable: false, longRestM: 0, longRestS: 0, longRestInterval: 4 }
+        };
+
+        // --- STATE MANAGEMENT ---
+        let config = { ...PRESETS.tabata };
+        let currentCycle = 1; // 1 to config.cycles
+        let currentPhase = 'PREP'; // 'PREP', 'WORK', 'REST', 'LONGREST', 'FINISHED'
+        let currentPhaseDuration = 5;
+        let timeLeft = 3;
+        let isRunning = false;
+        let timerInterval = null;
+        let isMuted = false;
+        let volume = 0.8;
+
+        // WEB AUDIO API
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playSound(type) {
+            if (isMuted) return;
+            try {
+                const ctx = getAudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                const now = ctx.currentTime;
+                gain.gain.setValueAtTime(volume * 0.3, now);
+
+                if (type === 'tick') {
+                    // Short countdown beep (3, 2, 1)
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'startWork') {
+                    // High-pitched double beep for WORK start
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.setValueAtTime(1200, now + 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'startRest') {
+                    // Softer downward tone for REST start
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.setValueAtTime(380, now + 0.15);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'finish') {
+                    // Victory fanfare sequence
+                    [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+                        const o = ctx.createOscillator();
+                        const g = ctx.createGain();
+                        o.connect(g);
+                        g.connect(ctx.destination);
+                        o.frequency.setValueAtTime(freq, now + idx * 0.12);
+                        g.gain.setValueAtTime(volume * 0.3, now + idx * 0.12);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.3);
+                        o.start(now + idx * 0.12);
+                        o.stop(now + idx * 0.12 + 0.3);
+                    });
+                }
+            } catch (e) {
+                console.error("Audio playback error:", e);
+            }
+        }
+
+        // --- INITIALIZATION ---
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadSettingsFromInput();
+            resetTimer();
+
+            // Keyboard Shortcuts
+            window.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT') return; // Ignore inputs
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    toggleTimer();
+                } else if (e.code === 'KeyR') {
+                    resetTimer();
+                } else if (e.code === 'KeyN') {
+                    nextPhase();
+                }
+            });
+        });
+
+        // --- TIMER ENGINE ---
+        function toggleTimer() {
+            getAudioContext(); // Ensure audio context is unmuted by user gesture
+            if (isRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            if (currentPhase === 'FINISHED') {
+                resetTimer();
+            }
+            isRunning = true;
+            updatePlayButton();
+
+            timerInterval = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    
+                    // Play 3-2-1 ticks
+                    if (timeLeft > 0 && timeLeft <= 3) {
+                        playSound('tick');
+                    }
+                    
+                    updateUI();
+                } else {
+                    advancePhase();
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            isRunning = false;
+            clearInterval(timerInterval);
+            updatePlayButton();
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            currentCycle = 1;
+            currentPhase = 'PREP';
+            currentPhaseDuration = config.prep > 0 ? config.prep : 1;
+            timeLeft = config.prep > 0 ? config.prep : 0;
+
+            if (config.prep === 0) {
+                currentPhase = 'WORK';
+                currentPhaseDuration = getWorkSeconds();
+                timeLeft = currentPhaseDuration;
+            }
+
+            updateUI();
+        }
+
+        function advancePhase() {
+            if (currentPhase === 'PREP') {
+                currentPhase = 'WORK';
+                currentPhaseDuration = getWorkSeconds();
+                timeLeft = currentPhaseDuration;
+                playSound('startWork');
+            } else if (currentPhase === 'WORK') {
+                // Check if session finished
+                if (currentCycle >= config.cycles) {
+                    currentPhase = 'FINISHED';
+                    timeLeft = 0;
+                    pauseTimer();
+                    playSound('finish');
+                } else {
+                    // Check for Long Rest vs Normal Rest
+                    if (config.longRestEnable && (currentCycle % config.longRestInterval === 0)) {
+                        currentPhase = 'LONGREST';
+                        currentPhaseDuration = getLongRestSeconds();
+                    } else {
+                        currentPhase = 'REST';
+                        currentPhaseDuration = getRestSeconds();
+                    }
+                    timeLeft = currentPhaseDuration;
+                    playSound('startRest');
+                }
+            } else if (currentPhase === 'REST' || currentPhase === 'LONGREST') {
+                currentCycle++;
+                currentPhase = 'WORK';
+                currentPhaseDuration = getWorkSeconds();
+                timeLeft = currentPhaseDuration;
+                playSound('startWork');
+            }
+
+            updateUI();
+        }
+
+        function nextPhase() {
+            advancePhase();
+        }
+
+        function prevPhase() {
+            if (currentPhase === 'REST' || currentPhase === 'LONGREST') {
+                currentPhase = 'WORK';
+                currentPhaseDuration = getWorkSeconds();
+                timeLeft = currentPhaseDuration;
+            } else if (currentPhase === 'WORK' && currentCycle > 1) {
+                currentCycle--;
+                currentPhase = 'REST';
+                currentPhaseDuration = getRestSeconds();
+                timeLeft = currentPhaseDuration;
+            } else {
+                resetTimer();
+            }
+            updateUI();
+        }
+
+        // --- HELPER CALCULATIONS ---
+        function getWorkSeconds() {
+            return (parseInt(config.workM) || 0) * 60 + (parseInt(config.workS) || 0);
+        }
+
+        function getRestSeconds() {
+            return (parseInt(config.restM) || 0) * 60 + (parseInt(config.restS) || 0);
+        }
+
+        function getLongRestSeconds() {
+            return (parseInt(config.longRestM) || 0) * 60 + (parseInt(config.longRestS) || 0);
+        }
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function calculateTotalRemainingTime() {
+            if (currentPhase === 'FINISHED') return 0;
+
+            let total = timeLeft;
+
+            // Add remaining part of this cycle if in REST
+            let startFromCycle = currentCycle;
+            if (currentPhase === 'WORK') {
+                // Add upcoming rest in this cycle
+                if (startFromCycle < config.cycles) {
+                    total += (config.longRestEnable && (startFromCycle % config.longRestInterval === 0)) ? getLongRestSeconds() : getRestSeconds();
+                }
+                startFromCycle++;
+            } else if (currentPhase === 'REST' || currentPhase === 'LONGREST') {
+                startFromCycle++;
+            }
+
+            // Add full remaining cycles
+            for (let c = startFromCycle; c <= config.cycles; c++) {
+                total += getWorkSeconds();
+                if (c < config.cycles) {
+                    total += (config.longRestEnable && (c % config.longRestInterval === 0)) ? getLongRestSeconds() : getRestSeconds();
+                }
+            }
+
+            return total;
+        }
+
+        // --- UI UPDATER ---
+        function updateUI() {
+            const timeDisplay = document.getElementById('time-display');
+            const totalDisplay = document.getElementById('total-time-left');
+            const badge = document.getElementById('phase-badge');
+            const card = document.getElementById('timer-card');
+            const ring = document.getElementById('progress-ring');
+            const cycleInd = document.getElementById('cycle-indicator');
+            const nextInd = document.getElementById('next-phase-indicator');
+
+            // Time & Ring calculations
+            timeDisplay.innerText = formatTime(timeLeft);
+            totalDisplay.innerText = `Всего осталось: ${formatTime(calculateTotalRemainingTime())}`;
+
+            const ringCircumference = 596.9; // 2 * PI * 95
+            const progressRatio = currentPhaseDuration > 0 ? (timeLeft / currentPhaseDuration) : 0;
+            const offset = ringCircumference - (progressRatio * ringCircumference);
+            ring.style.strokeDashoffset = offset;
+
+            // Cycle Indicator
+            cycleInd.innerText = `${currentCycle} / ${config.cycles}`;
+
+            // Phase Styling & Next Phase Label
+            card.className = "glass-card rounded-3xl p-6 sm:p-10 w-full max-w-md flex flex-col items-center justify-center transition-all duration-500 relative overflow-hidden ";
+
+            if (currentPhase === 'PREP') {
+                card.classList.add('glow-prep');
+                badge.innerText = 'ПОДГОТОВКА';
+                badge.className = 'px-4 py-1.5 rounded-full text-xs font-black tracking-widest uppercase bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 mb-4';
+                ring.setAttribute('class', 'progress-ring-circle text-indigo-500');
+                nextInd.innerText = `Работа (${formatTime(getWorkSeconds())})`;
+                nextInd.className = 'font-sans text-xs font-bold text-red-400 truncate block mt-0.5';
+            } else if (currentPhase === 'WORK') {
+                card.classList.add('glow-work');
+                badge.innerText = 'РАБОТА';
+                badge.className = 'px-4 py-1.5 rounded-full text-xs font-black tracking-widest uppercase bg-red-500/10 text-red-400 border border-red-500/30 mb-4 animate-pulse';
+                ring.setAttribute('class', 'progress-ring-circle text-red-500');
+
+                const isNextLong = config.longRestEnable && (currentCycle % config.longRestInterval === 0);
+                const nextRestTime = isNextLong ? getLongRestSeconds() : getRestSeconds();
+                nextInd.innerText = currentCycle < config.cycles ? `${isNextLong ? 'Дл. Отдых' : 'Отдых'} (${formatTime(nextRestTime)})` : 'Финиш!';
+                nextInd.className = 'font-sans text-xs font-bold text-emerald-400 truncate block mt-0.5';
+            } else if (currentPhase === 'REST') {
+                card.classList.add('glow-rest');
+                badge.innerText = 'ОТДЫХ';
+                badge.className = 'px-4 py-1.5 rounded-full text-xs font-black tracking-widest uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 mb-4';
+                ring.setAttribute('class', 'progress-ring-circle text-emerald-500');
+                nextInd.innerText = `Работа (${formatTime(getWorkSeconds())})`;
+                nextInd.className = 'font-sans text-xs font-bold text-red-400 truncate block mt-0.5';
+            } else if (currentPhase === 'LONGREST') {
+                card.classList.add('glow-longrest');
+                badge.innerText = 'ДЛИННЫЙ ОТДЫХ';
+                badge.className = 'px-4 py-1.5 rounded-full text-xs font-black tracking-widest uppercase bg-sky-500/10 text-sky-400 border border-sky-500/30 mb-4';
+                ring.setAttribute('class', 'progress-ring-circle text-sky-500');
+                nextInd.innerText = `Работа (${formatTime(getWorkSeconds())})`;
+                nextInd.className = 'font-sans text-xs font-bold text-red-400 truncate block mt-0.5';
+            } else if (currentPhase === 'FINISHED') {
+                card.classList.add('glow-rest');
+                badge.innerText = 'ТРЕНИРОВКА ЗАВЕРШЕНА!';
+                badge.className = 'px-4 py-1.5 rounded-full text-xs font-black tracking-widest uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 mb-4';
+                ring.setAttribute('class', 'progress-ring-circle text-emerald-400');
+                timeDisplay.innerText = "00:00";
+                nextInd.innerText = 'Завершено';
+                nextInd.className = 'font-sans text-xs font-bold text-slate-400 truncate block mt-0.5';
+            }
+
+            // Document Title Update
+            document.title = `(${formatTime(timeLeft)}) ${badge.innerText} — ChronoPulse`;
+        }
+
+        function updatePlayButton() {
+            const playIcon = document.getElementById('play-icon');
+            const playText = document.getElementById('play-text');
+            const btn = document.getElementById('start-pause-btn');
+
+            if (isRunning) {
+                playText.innerText = 'ПАУЗА';
+                playIcon.setAttribute('data-lucide', 'pause');
+                btn.className = "flex-1 py-4 bg-amber-600 hover:bg-amber-500 text-white font-black text-sm uppercase tracking-wider rounded-2xl transition-all shadow-xl shadow-amber-600/30 flex items-center justify-center gap-2 active:scale-95";
+            } else {
+                playText.innerText = 'СТАРТ';
+                playIcon.setAttribute('data-lucide', 'play');
+                btn.className = "flex-1 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-black text-sm uppercase tracking-wider rounded-2xl transition-all shadow-xl shadow-indigo-600/30 flex items-center justify-center gap-2 active:scale-95";
+            }
+            lucide.createIcons();
+        }
+
+        // --- PRESETS & SETTINGS HANDLERS ---
+        function loadPreset(name) {
+            if (PRESETS[name]) {
+                config = { ...PRESETS[name] };
+                applyConfigToInputs();
+                resetTimer();
+            }
+        }
+
+        function toggleSettingsModal(show) {
+            const modal = document.getElementById('settings-modal');
+            const card = document.getElementById('settings-card');
+            if (show) {
+                applyConfigToInputs();
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                card.classList.remove('scale-95');
+                card.classList.add('scale-100');
+            } else {
+                modal.classList.add('opacity-0', 'pointer-events-none');
+                card.classList.remove('scale-100');
+                card.classList.add('scale-95');
+            }
+        }
+
+        function toggleLongRestInputs() {
+            const enabled = document.getElementById('input-longrest-enable').checked;
+            const settingsBox = document.getElementById('longrest-settings');
+            if (enabled) {
+                settingsBox.classList.remove('hidden');
+            } else {
+                settingsBox.classList.add('hidden');
+            }
+        }
+
+        function updateVolumeDisplay() {
+            const val = document.getElementById('volume-slider').value;
+            volume = val / 100;
+            document.getElementById('volume-val').innerText = `${val}%`;
+            isMuted = val == 0;
+            updateMuteButtonIcon();
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            updateMuteButtonIcon();
+        }
+
+        function updateMuteButtonIcon() {
+            const icon = document.getElementById('volume-icon');
+            if (isMuted) {
+                icon.setAttribute('data-lucide', 'volume-x');
+            } else {
+                icon.setAttribute('data-lucide', 'volume-2');
+            }
+            lucide.createIcons();
+        }
+
+        function applyConfigToInputs() {
+            document.getElementById('input-prep').value = config.prep;
+            document.getElementById('input-work-m').value = config.workM;
+            document.getElementById('input-work-s').value = config.workS;
+            document.getElementById('input-rest-m').value = config.restM;
+            document.getElementById('input-rest-s').value = config.restS;
+            document.getElementById('input-cycles').value = config.cycles;
+            document.getElementById('input-longrest-enable').checked = config.longRestEnable;
+            document.getElementById('input-longrest-m').value = config.longRestM;
+            document.getElementById('input-longrest-s').value = config.longRestS;
+            document.getElementById('input-longrest-interval').value = config.longRestInterval;
+            toggleLongRestInputs();
+        }
+
+        function loadSettingsFromInput() {
+            config = {
+                prep: parseInt(document.getElementById('input-prep').value) || 0,
+                workM: parseInt(document.getElementById('input-work-m').value) || 0,
+                workS: parseInt(document.getElementById('input-work-s').value) || 0,
+                restM: parseInt(document.getElementById('input-rest-m').value) || 0,
+                restS: parseInt(document.getElementById('input-rest-s').value) || 0,
+                cycles: parseInt(document.getElementById('input-cycles').value) || 1,
+                longRestEnable: document.getElementById('input-longrest-enable').checked,
+                longRestM: parseInt(document.getElementById('input-longrest-m').value) || 0,
+                longRestS: parseInt(document.getElementById('input-longrest-s').value) || 0,
+                longRestInterval: parseInt(document.getElementById('input-longrest-interval').value) || 4
+            };
+        }
+
+        function saveSettings() {
+            loadSettingsFromInput();
+            toggleSettingsModal(false);
+            resetTimer();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор Индекса Массы Тела (ИМТ)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        underweight: '#3B82F6', // Blue
+                        normal: '#10B981',      // Green
+                        overweight: '#F59E0B',  // Yellow/Orange
+                        obese1: '#EF4444',      // Red
+                        obese2: '#DC2626',      // Darker Red
+                        obese3: '#991B1B',      // Darkest Red
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom styles for range sliders */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #E5E7EB;
+            border-radius: 4px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #4F46E5;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -8px;
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.4);
+            transition: transform 0.1s ease, background-color 0.2s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #4338CA;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F3F4F6;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D1D5DB;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9CA3AF;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col justify-between antialiased">
+
+    <!-- Top Header Navigation -->
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-slate-100">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-indigo-600 text-white rounded-xl shadow-md shadow-indigo-100">
+                    <i data-lucide="activity" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-slate-900 leading-tight">Здоровье & Фитнес</h1>
+                    <p class="text-xs text-slate-500">Калькулятор ИМТ</p>
+                </div>
+            </div>
+            <span class="text-xs font-medium bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full border border-indigo-100">
+                ВОЗ Стандарты
+            </span>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-5xl mx-auto px-4 py-8 w-full flex-grow">
+        
+        <!-- Intro text -->
+        <div class="text-center max-w-2xl mx-auto mb-10">
+            <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight sm:text-4xl mb-3">
+                Рассчитайте ваш индекс массы тела
+            </h2>
+            <p class="text-slate-600 text-base">
+                Введите ваши параметры, чтобы узнать текущий ИМТ, оценить состояние здоровья и получить персональные рекомендации по питанию и образу жизни.
+            </p>
+        </div>
+
+        <!-- Calculator & Results Layout Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+            <!-- LEFT PANEL: Controls & Inputs (7 cols) -->
+            <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-xl shadow-slate-200/50 space-y-6">
+                
+                <!-- Gender Selector -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-3">Пол</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <button id="btn-male" onclick="setGender('male')" class="flex items-center justify-center gap-2 p-3.5 border-2 rounded-2xl font-medium transition-all duration-200 border-indigo-600 bg-indigo-50/50 text-indigo-700">
+                            <i data-lucide="user" class="w-5 h-5"></i>
+                            Мужской
+                        </button>
+                        <button id="btn-female" onclick="setGender('female')" class="flex items-center justify-center gap-2 p-3.5 border-2 rounded-2xl font-medium transition-all duration-200 border-slate-200 text-slate-600 hover:border-slate-300">
+                            <i data-lucide="user-check" class="w-5 h-5"></i>
+                            Женский
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Age Input -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label for="age-input" class="text-sm font-semibold text-slate-700">Возраст</label>
+                        <div class="flex items-center gap-1 bg-slate-100 px-3 py-1 rounded-xl">
+                            <input type="number" id="age-input" value="25" min="10" max="120" class="w-12 bg-transparent text-right font-bold text-slate-800 focus:outline-none">
+                            <span class="text-xs text-slate-500 font-medium">лет</span>
+                        </div>
+                    </div>
+                    <input type="range" id="age-slider" min="10" max="100" value="25" class="w-full">
+                </div>
+
+                <!-- Height Input -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label for="height-input" class="text-sm font-semibold text-slate-700">Рост</label>
+                        <div class="flex items-center gap-1 bg-slate-100 px-3 py-1 rounded-xl">
+                            <input type="number" id="height-input" value="175" min="100" max="230" class="w-14 bg-transparent text-right font-bold text-slate-800 focus:outline-none">
+                            <span class="text-xs text-slate-500 font-medium">см</span>
+                        </div>
+                    </div>
+                    <input type="range" id="height-slider" min="120" max="220" value="175" class="w-full">
+                </div>
+
+                <!-- Weight Input -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label for="weight-input" class="text-sm font-semibold text-slate-700">Вес</label>
+                        <div class="flex items-center gap-1 bg-slate-100 px-3 py-1 rounded-xl">
+                            <input type="number" id="weight-input" value="70" min="30" max="250" class="w-14 bg-transparent text-right font-bold text-slate-800 focus:outline-none">
+                            <span class="text-xs text-slate-500 font-medium">кг</span>
+                        </div>
+                    </div>
+                    <input type="range" id="weight-slider" min="30" max="180" value="70" class="w-full">
+                </div>
+
+                <!-- Quick info block -->
+                <div class="p-4 bg-slate-50 rounded-2xl text-xs text-slate-500 flex items-start gap-3 border border-slate-100">
+                    <i data-lucide="info" class="w-5 h-5 text-indigo-500 shrink-0 mt-0.5"></i>
+                    <span>Индекс массы тела расчитывается по формуле: <strong>Масса (кг) / (Рост (м))²</strong>. Предназначен для взрослых старше 18 лет.</span>
+                </div>
+
+            </div>
+
+            <!-- RIGHT PANEL: Display Results & Recommendations (5 cols) -->
+            <div class="lg:col-span-5 space-y-6">
+                
+                <!-- Main Result Card -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-xl shadow-slate-200/50 text-center relative overflow-hidden">
+                    
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ваш результат</span>
+                    
+                    <!-- Numeric BMI Display -->
+                    <div class="my-4">
+                        <span id="bmi-value" class="text-6xl font-extrabold text-slate-900 tracking-tight">22.9</span>
+                        <span class="text-slate-400 font-medium block text-sm mt-1">кг/м²</span>
+                    </div>
+
+                    <!-- Category Status Badge -->
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold mb-6 transition-all duration-300" id="category-badge">
+                        <span id="category-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span id="category-text">Нормальная масса тела</span>
+                    </div>
+
+                    <!-- Visual Gauge Bar -->
+                    <div class="space-y-2 mb-6">
+                        <div class="relative w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
+                            <div class="h-full bg-blue-500 w-[18.5%]" title="Дефицит (< 18.5)"></div>
+                            <div class="h-full bg-emerald-500 w-[25%]" title="Норма (18.5 - 24.9)"></div>
+                            <div class="h-full bg-amber-500 w-[20%]" title="Избыток (25 - 29.9)"></div>
+                            <div class="h-full bg-red-400 w-[17%]" title="Ожирение I (30 - 34.9)"></div>
+                            <div class="h-full bg-red-600 w-[10%]" title="Ожирение II (35 - 39.9)"></div>
+                            <div class="h-full bg-red-800 w-[9.5%]" title="Ожирение III (> 40)"></div>
+                        </div>
+
+                        <!-- Needle / Pointer Indicator -->
+                        <div class="relative w-full h-4">
+                            <div id="gauge-pointer" class="absolute top-0 -translate-x-1/2 transition-all duration-300 ease-out flex flex-col items-center" style="left: 40%;">
+                                <div class="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-b-[8px] border-b-slate-800"></div>
+                            </div>
+                        </div>
+
+                        <!-- Range labels -->
+                        <div class="flex justify-between text-[10px] text-slate-400 font-medium px-1">
+                            <span>15</span>
+                            <span>18.5</span>
+                            <span>25</span>
+                            <span>30</span>
+                            <span>35</span>
+                            <span>40+</span>
+                        </div>
+                    </div>
+
+                    <!-- Ideal Weight Target Box -->
+                    <div class="pt-4 border-t border-slate-100 flex justify-around text-center">
+                        <div>
+                            <span class="text-xs text-slate-400 block">Нормальный вес</span>
+                            <span id="ideal-weight-range" class="text-sm font-bold text-slate-700">57 - 76 кг</span>
+                        </div>
+                        <div class="border-r border-slate-100"></div>
+                        <div>
+                            <span class="text-xs text-slate-400 block">Разница с нормой</span>
+                            <span id="weight-difference" class="text-sm font-bold text-emerald-600">В норме</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Recommendations Card -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-xl shadow-slate-200/50 space-y-5">
+                    <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-indigo-600"></i>
+                        Персональные рекомендации
+                    </h3>
+
+                    <!-- Nutrition Tip -->
+                    <div class="flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <div class="p-2 bg-indigo-100 text-indigo-700 rounded-xl shrink-0 mt-0.5">
+                            <i data-lucide="utensils" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">Питание</h4>
+                            <p id="rec-nutrition" class="text-xs text-slate-600 leading-relaxed">
+                                Поддерживайте сбалансированный рацион, богатый белками, клетчаткой и сложными углеводами.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Activity Tip -->
+                    <div class="flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <div class="p-2 bg-emerald-100 text-emerald-700 rounded-xl shrink-0 mt-0.5">
+                            <i data-lucide="dumbell" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">Физическая активность</h4>
+                            <p id="rec-activity" class="text-xs text-slate-600 leading-relaxed">
+                                Рекомендуется 150 минут умеренной аэробной активности в неделю и силовой тренинг 2 раза в неделю.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Health Tip -->
+                    <div class="flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <div class="p-2 bg-amber-100 text-amber-700 rounded-xl shrink-0 mt-0.5">
+                            <i data-lucide="heart-pulse" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">Совет для здоровья</h4>
+                            <p id="rec-health" class="text-xs text-slate-600 leading-relaxed">
+                                Ваша масса тела в пределах нормы. Продолжайте следить за регулярностью сна и уровнем стресса.
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Educational Reference Section -->
+        <section class="mt-12 bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-sm">
+            <h3 class="text-lg font-bold text-slate-900 mb-4">Классификация ИМТ (ВОЗ)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+                <div class="p-3.5 rounded-xl border border-blue-100 bg-blue-50/30">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-semibold text-blue-700">Дефицит массы</span>
+                        <span class="font-bold text-blue-600">&lt; 18.5</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Возможен риск недостатка питательных веществ и ослабления иммунитета.</p>
+                </div>
+
+                <div class="p-3.5 rounded-xl border border-emerald-100 bg-emerald-50/30">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-semibold text-emerald-700">Норма</span>
+                        <span class="font-bold text-emerald-600">18.5 – 24.9</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Оптимальный баланс массы тела и минимальный риск заболеваний.</p>
+                </div>
+
+                <div class="p-3.5 rounded-xl border border-amber-100 bg-amber-50/30">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-semibold text-amber-700">Избыточный вес</span>
+                        <span class="font-bold text-amber-600">25.0 – 29.9</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Предожирение. Повышается нагрузка на суставы и сердечно-сосудистую систему.</p>
+                </div>
+
+                <div class="p-3.5 rounded-xl border border-red-100 bg-red-50/30">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-semibold text-red-600">Ожирение I степени</span>
+                        <span class="font-bold text-red-600">30.0 – 34.9</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Значительное увеличение риска развития диабета и гипертонии.</p>
+                </div>
+
+                <div class="p-3.5 rounded-xl border border-red-200 bg-red-50/50">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-semibold text-red-700">Ожирение II степени</span>
+                        <span class="font-bold text-red-700">35.0 – 39.9</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Высокий риск серьезных осложнений со здоровьем.</p>
+                </div>
+
+                <div class="p-3.5 rounded-xl border border-red-300 bg-red-100/40">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-semibold text-red-900">Ожирение III степени</span>
+                        <span class="font-bold text-red-900">&ge; 40.0</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Очень высокий риск. Требуется обязательное наблюдение у врача.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-100 py-6 text-center text-xs text-slate-400">
+        <div class="max-w-5xl mx-auto px-4">
+            <p>© 2026 Калькулятор ИМТ. Данные носят исключительно информационный характер и не заменяют консультацию врача.</p>
+        </div>
+    </footer>
+
+    <!-- Logic Script -->
+    <script>
+        // State variables
+        let currentGender = 'male';
+
+        // DOM Element references
+        const heightSlider = document.getElementById('height-slider');
+        const heightInput = document.getElementById('height-input');
+        const weightSlider = document.getElementById('weight-slider');
+        const weightInput = document.getElementById('weight-input');
+        const ageSlider = document.getElementById('age-slider');
+        const ageInput = document.getElementById('age-input');
+
+        const bmiValueEl = document.getElementById('bmi-value');
+        const categoryBadge = document.getElementById('category-badge');
+        const categoryText = document.getElementById('category-text');
+        const categoryDot = document.getElementById('category-dot');
+        const gaugePointer = document.getElementById('gauge-pointer');
+        const idealWeightRangeEl = document.getElementById('ideal-weight-range');
+        const weightDifferenceEl = document.getElementById('weight-difference');
+
+        const recNutrition = document.getElementById('rec-nutrition');
+        const recActivity = document.getElementById('rec-activity');
+        const recHealth = document.getElementById('rec-health');
+
+        // Category definitions and recommendations database
+        const bmiCategories = [
+            {
+                max: 18.5,
+                title: "Дефицит массы тела",
+                colorClass: "bg-blue-100 text-blue-800 border-blue-200",
+                dotColor: "bg-blue-500",
+                nutrition: "Увеличьте калорийность рациона за счет питательных продуктов: орехи, авокадо, растительные масла, белковые продукты и сложные углеводы. Питайтесь регулярно 4-5 раз в день.",
+                activity: "Фокусируйтесь на силовых упражнениях с умеренными весами для наращивания мышечной массы. Ограничьте чрезмерные кардионагрузки.",
+                health: "Рекомендуется проконсультироваться с терапевтом или диетологом, чтобы исключить дефициты витаминов и скрытые причины низкой массы."
+            },
+            {
+                max: 24.9,
+                title: "Нормальная масса тела",
+                colorClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
+                dotColor: "bg-emerald-500",
+                nutrition: "Поддерживайте сбалансированный рацион. Включайте достаточное количество овощей, фруктов, цельнозерновых продуктов, качественного белка и полезных жиров.",
+                activity: "Поддерживайте привычный уровень активности: не менее 150 минут умеренной аэробной нагрузки в неделю (ходьба, плавание, бег) + 2 силовые тренировки.",
+                health: "Отличный результат! Поддерживайте здоровый режим сна (7-8 часов) и уровень гидратации (1.5-2 литра воды в день)."
+            },
+            {
+                max: 29.9,
+                title: "Избыточная масса тела",
+                colorClass: "bg-amber-100 text-amber-800 border-amber-200",
+                dotColor: "bg-amber-500",
+                nutrition: "Создайте небольшой дефицит калорий (10-15%). Сократите потребление добавленного сахара, быстрых углеводов и ультраобработанных продуктов. Увеличьте долю клетчатки.",
+                activity: "Увеличьте повседневную активность: больше гуляйте пешком (8,000–10,000 шагов в день), добавляйте кардио (быстрая ходьба, велосипед) и силовые тренировки.",
+                health: "Снижение веса всего на 5-10% существенно снижает риск развития гипертонии и сахарного диабета 2 типа."
+            },
+            {
+                max: 34.9,
+                title: "Ожирение I степени",
+                colorClass: "bg-red-100 text-red-800 border-red-200",
+                dotColor: "bg-red-500",
+                nutrition: "Перейдите на цельнопищевой рацион. Уберите из меню сладкие напитки, фастфуд, выпечку. Перейдите на дробное и осознанное питание без перекусов 'на ходу'.",
+                activity: "Начните с низкоударных нагрузок, чтобы защитить суставы: скандинавская ходьба, плавание, эллиптический тренажер. Постепенно увеличивайте длительность.",
+                health: "Желательно пройти базовую диспансеризацию: проверить уровень глюкозы, липидный профиль и обратиться к специалисту для составления плана."
+            },
+            {
+                max: 39.9,
+                title: "Ожирение II степени",
+                colorClass: "bg-red-200 text-red-900 border-red-300",
+                dotColor: "bg-red-700",
+                nutrition: "Требуется системный подход к питанию. Рекомендуется вести дневник питания, строго контролировать размер порций и ограничить простые жиры и углеводы.",
+                activity: "Регулярная умеренная пешая ходьба и лечебная физкультура. Избегайте прыжков, бега и упражнений с тяжелыми отягощениями из-за риска для суставов и сердца.",
+                health: "Настоятельно рекомендуется консультация эндокринолога и диетолога для безопасного и эффективного контроля массы тела."
+            },
+            {
+                max: Infinity,
+                title: "Ожирение III степени",
+                colorClass: "bg-red-300 text-red-950 border-red-400",
+                dotColor: "bg-red-900",
+                nutrition: "Питание должно контролироваться специалистом. Важен тщательный подсчёт калорий и исключение продуктов с высоким гликемическим индексом.",
+                activity: "Начните с минимальной бытовой активности и дыхательной гимнастики. Любые физические нагрузки следует согласовывать с лечащим врачом.",
+                health: "Необходим комплексный медицинский контроль. Обратитесь к врачу для предотвращения и лечения сопутствующих заболеваний."
+            }
+        ];
+
+        // Synchronize input fields and sliders
+        function syncInputs(slider, input) {
+            slider.addEventListener('input', (e) => {
+                input.value = e.target.value;
+                calculateBMI();
+            });
+            input.addEventListener('input', (e) => {
+                let val = parseInt(e.target.value) || 0;
+                if (val >= parseInt(slider.min) && val <= parseInt(slider.max)) {
+                    slider.value = val;
+                }
+                calculateBMI();
+            });
+        }
+
+        // Gender switch logic
+        function setGender(gender) {
+            currentGender = gender;
+            const btnMale = document.getElementById('btn-male');
+            const btnFemale = document.getElementById('btn-female');
+
+            if (gender === 'male') {
+                btnMale.className = "flex items-center justify-center gap-2 p-3.5 border-2 rounded-2xl font-medium transition-all duration-200 border-indigo-600 bg-indigo-50/50 text-indigo-700";
+                btnFemale.className = "flex items-center justify-center gap-2 p-3.5 border-2 rounded-2xl font-medium transition-all duration-200 border-slate-200 text-slate-600 hover:border-slate-300";
+            } else {
+                btnFemale.className = "flex items-center justify-center gap-2 p-3.5 border-2 rounded-2xl font-medium transition-all duration-200 border-indigo-600 bg-indigo-50/50 text-indigo-700";
+                btnMale.className = "flex items-center justify-center gap-2 p-3.5 border-2 rounded-2xl font-medium transition-all duration-200 border-slate-200 text-slate-600 hover:border-slate-300";
+            }
+            calculateBMI();
+        }
+
+        // Map BMI score (15 to 40+) to percentage position on gauge bar
+        function calculateGaugePercentage(bmi) {
+            if (bmi <= 15) return 0;
+            if (bmi >= 40) return 100;
+
+            // Gauge segment breaks: 18.5 (18.5%), 25 (43.5%), 30 (63.5%), 35 (80.5%), 40 (100%)
+            if (bmi < 18.5) {
+                // Range 15 - 18.5 mapped to 0% - 18.5%
+                return ((bmi - 15) / (18.5 - 15)) * 18.5;
+            } else if (bmi < 25) {
+                // Range 18.5 - 25 mapped to 18.5% - 43.5%
+                return 18.5 + ((bmi - 18.5) / (25 - 18.5)) * 25;
+            } else if (bmi < 30) {
+                // Range 25 - 30 mapped to 43.5% - 63.5%
+                return 43.5 + ((bmi - 25) / (30 - 25)) * 20;
+            } else if (bmi < 35) {
+                // Range 30 - 35 mapped to 63.5% - 80.5%
+                return 63.5 + ((bmi - 30) / (35 - 30)) * 17;
+            } else {
+                // Range 35 - 40 mapped to 80.5% - 100%
+                return 80.5 + ((bmi - 35) / (40 - 35)) * 19.5;
+            }
+        }
+
+        // Main Calculation Function
+        function calculateBMI() {
+            const heightCm = parseFloat(heightInput.value);
+            const weightKg = parseFloat(weightInput.value);
+
+            if (!heightCm || !weightKg || heightCm <= 0 || weightKg <= 0) return;
+
+            const heightM = heightCm / 100;
+            const bmi = weightKg / (heightM * heightM);
+            const bmiFormatted = bmi.toFixed(1);
+
+            // Update BMI numerical score
+            bmiValueEl.innerText = bmiFormatted;
+
+            // Determine category
+            const category = bmiCategories.find(cat => bmi < cat.max) || bmiCategories[bmiCategories.length - 1];
+
+            // Update status badge UI
+            categoryText.innerText = category.title;
+            categoryBadge.className = `inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold mb-6 border transition-all duration-300 ${category.colorClass}`;
+            categoryDot.className = `w-2.5 h-2.5 rounded-full ${category.dotColor}`;
+
+            // Update gauge needle pointer position
+            const percentage = calculateGaugePercentage(bmi);
+            gaugePointer.style.left = `${Math.min(Math.max(percentage, 2), 98)}%`;
+
+            // Calculate Ideal Weight Range (BMI 18.5 to 24.9)
+            const minIdealWeight = Math.round(18.5 * (heightM * heightM));
+            const maxIdealWeight = Math.round(24.9 * (heightM * heightM));
+            idealWeightRangeEl.innerText = `${minIdealWeight} - ${maxIdealWeight} кг`;
+
+            // Calculate weight difference from ideal range
+            if (weightKg < minIdealWeight) {
+                const diff = (minIdealWeight - weightKg).toFixed(1);
+                weightDifferenceEl.innerText = `+${diff} кг до нормы`;
+                weightDifferenceEl.className = "text-sm font-bold text-blue-600";
+            } else if (weightKg > maxIdealWeight) {
+                const diff = (weightKg - maxIdealWeight).toFixed(1);
+                weightDifferenceEl.innerText = `-${diff} кг до нормы`;
+                weightDifferenceEl.className = "text-sm font-bold text-amber-600";
+            } else {
+                weightDifferenceEl.innerText = "В норме";
+                weightDifferenceEl.className = "text-sm font-bold text-emerald-600";
+            }
+
+            // Update Recommendations
+            recNutrition.innerText = category.nutrition;
+            recActivity.innerText = category.activity;
+            recHealth.innerText = category.health;
+        }
+
+        // Initialize event listeners
+        window.addEventListener('DOMContentLoaded', () => {
+            syncInputs(heightSlider, heightInput);
+            syncInputs(weightSlider, weightInput);
+            syncInputs(ageSlider, ageInput);
+            
+            // Initialize Lucide Icons
+            lucide.createIcons();
+
+            // Initial calculation run
+            calculateBMI();
+        });
+    </script>
+</body>
+</html>

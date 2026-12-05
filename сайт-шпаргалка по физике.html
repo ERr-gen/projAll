@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ru" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Физика X — Твиттер-шпаргалка по физике</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        twitter: {
+                            blue: '#1d9bf0',
+                            darkBg: '#000000',
+                            darkCard: '#16181c',
+                            darkBorder: '#2f3336',
+                            darkTextSec: '#71767b',
+                            lightBg: '#ffffff',
+                            lightCard: '#f7f9f9',
+                            lightBorder: '#eff3f4',
+                            lightTextSec: '#536471'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- KaTeX CSS and JS for rendering Math formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <!-- FontAwesome for Twitter Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .katex-display {
+            margin: 0.5em 0 !important;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.6);
+        }
+    </style>
+</head>
+<body class="bg-black text-slate-100 min-h-full flex flex-col justify-between transition-colors duration-200">
+
+    <div class="max-w-7xl w-full mx-auto flex flex-grow min-h-screen">
+        
+        <!-- SIDEBAR (LEFT) -->
+        <header class="w-20 xl:w-64 flex flex-col justify-between p-3 border-r border-twitter-darkBorder sticky top-0 h-screen select-none">
+            <div class="flex flex-col items-center xl:items-start gap-3">
+                <!-- Logo -->
+                <div class="flex items-center gap-3 p-3 text-white hover:bg-slate-900 rounded-full cursor-pointer transition w-fit">
+                    <i class="fa-brands fa-x-twitter text-3xl"></i>
+                    <span class="text-xl font-bold hidden xl:inline">Physics X</span>
+                </div>
+
+                <!-- Navigation -->
+                <nav class="w-full flex flex-col gap-1 mt-2">
+                    <button onclick="setFilter('all')" class="flex items-center gap-4 p-3 rounded-full hover:bg-slate-900 transition text-lg font-semibold w-full text-left text-twitter-blue">
+                        <i class="fa-solid fa-house text-xl w-7 text-center"></i>
+                        <span class="hidden xl:inline">Главная</span>
+                    </button>
+                    <button onclick="toggleOnlyLearned()" id="learned-filter-btn" class="flex items-center gap-4 p-3 rounded-full hover:bg-slate-900 transition text-lg font-medium text-slate-300 w-full text-left">
+                        <i class="fa-solid fa-square-check text-xl w-7 text-center text-emerald-500"></i>
+                        <span class="hidden xl:inline">Выучено</span>
+                    </button>
+                    <button onclick="openNewFormulaModal()" class="flex items-center gap-4 p-3 rounded-full hover:bg-slate-900 transition text-lg font-medium text-slate-300 w-full text-left">
+                        <i class="fa-solid fa-circle-plus text-xl w-7 text-center text-twitter-blue"></i>
+                        <span class="hidden xl:inline">Добавить</span>
+                    </button>
+                </nav>
+
+                <!-- Action Tweet Button -->
+                <button onclick="openNewFormulaModal()" class="mt-4 bg-twitter-blue hover:bg-blue-500 text-white font-bold p-3 xl:py-3 xl:px-8 rounded-full w-fit xl:w-full flex items-center justify-center shadow-lg transition">
+                    <i class="fa-solid fa-feather-pointed text-xl xl:hidden"></i>
+                    <span class="hidden xl:inline">Создать твит</span>
+                </button>
+            </div>
+
+            <!-- Profile Info Banner -->
+            <div class="p-2 flex items-center justify-between rounded-full hover:bg-slate-900 transition cursor-pointer">
+                <div class="flex items-center gap-3">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Avatar" class="w-10 h-10 rounded-full object-cover">
+                    <div class="hidden xl:flex flex-col leading-tight">
+                        <span class="font-bold text-sm">Ученик 11-го класса</span>
+                        <span class="text-twitter-darkTextSec text-xs">@ege_physics_2026</span>
+                    </div>
+                </div>
+                <i class="fa-solid fa-ellipsis text-twitter-darkTextSec hidden xl:inline"></i>
+            </div>
+        </header>
+
+        <!-- MAIN FEED (CENTER) -->
+        <main class="flex-1 max-w-2xl border-r border-twitter-darkBorder min-h-screen">
+            <!-- Sticky Header -->
+            <div class="sticky top-0 bg-black/80 backdrop-blur-md border-b border-twitter-darkBorder z-20">
+                <div class="p-4 flex items-center justify-between">
+                    <h1 class="text-xl font-bold">Лента Формул</h1>
+                    <div class="text-xs text-twitter-darkTextSec bg-slate-900 px-3 py-1 rounded-full border border-slate-800">
+                        Выучено: <span id="total-learned-count" class="font-bold text-emerald-400">0</span> / <span id="total-formulas-count">0</span>
+                    </div>
+                </div>
+
+                <!-- Search Input Header for Mobile/Quick Search -->
+                <div class="px-4 pb-3">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-3.5 text-twitter-darkTextSec"></i>
+                        <input type="text" id="search-input" onkeyup="handleSearch()" placeholder="Поиск по формулам, хештегам (#механика) или авторам..." 
+                               class="w-full bg-slate-900 border border-slate-800 rounded-full py-2.5 pl-11 pr-10 text-sm text-slate-100 placeholder-twitter-darkTextSec focus:outline-none focus:border-twitter-blue transition">
+                        <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-2.5 text-twitter-darkTextSec hover:text-white p-1">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Fast Filter Tags Bar -->
+                <div class="flex items-center gap-2 px-4 pb-3 overflow-x-auto no-scrollbar text-xs">
+                    <button onclick="setFilter('all')" class="chip-btn active-chip bg-twitter-blue text-white px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition"># Все</button>
+                    <button onclick="setFilter('#механика')" class="chip-btn bg-slate-900 hover:bg-slate-800 text-twitter-darkTextSec border border-slate-800 px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition">#механика</button>
+                    <button onclick="setFilter('#кинематика')" class="chip-btn bg-slate-900 hover:bg-slate-800 text-twitter-darkTextSec border border-slate-800 px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition">#кинематика</button>
+                    <button onclick="setFilter('#динамика')" class="chip-btn bg-slate-900 hover:bg-slate-800 text-twitter-darkTextSec border border-slate-800 px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition">#динамика</button>
+                    <button onclick="setFilter('#термодинамика')" class="chip-btn bg-slate-900 hover:bg-slate-800 text-twitter-darkTextSec border border-slate-800 px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition">#термодинамика</button>
+                    <button onclick="setFilter('#электричество')" class="chip-btn bg-slate-900 hover:bg-slate-800 text-twitter-darkTextSec border border-slate-800 px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition">#электричество</button>
+                    <button onclick="setFilter('#оптика')" class="chip-btn bg-slate-900 hover:bg-slate-800 text-twitter-darkTextSec border border-slate-800 px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition">#оптика</button>
+                    <button onclick="setFilter('#квантовая_физика')" class="chip-btn bg-slate-900 hover:bg-slate-800 text-twitter-darkTextSec border border-slate-800 px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition">#квантовая_физика</button>
+                </div>
+            </div>
+
+            <!-- Create Tweet Input Box -->
+            <div class="p-4 border-b border-twitter-darkBorder flex gap-3">
+                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" class="w-10 h-10 rounded-full object-cover">
+                <div class="flex-1">
+                    <button onclick="openNewFormulaModal()" class="w-full text-left text-twitter-darkTextSec py-2 px-4 bg-slate-900/60 rounded-full border border-slate-800 hover:border-slate-700 transition">
+                        Какую формулу вы сегодня выучили?
+                    </button>
+                </div>
+            </div>
+
+            <!-- Feed Container -->
+            <div id="tweets-feed" class="divide-y divide-twitter-darkBorder">
+                <!-- Tweets will be dynamically rendered here -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden p-12 text-center text-twitter-darkTextSec flex flex-col items-center">
+                <i class="fa-solid fa-magnifying-glass text-4xl mb-3 text-slate-700"></i>
+                <p class="text-lg font-medium text-slate-300">Ничего не найдено</p>
+                <p class="text-sm text-slate-500 mt-1">Попробуйте изменить поисковый запрос или выбрать другой хештег.</p>
+                <button onclick="clearSearch()" class="mt-4 bg-twitter-blue hover:bg-blue-500 text-white font-medium px-4 py-2 rounded-full text-sm transition">Сбросить поиск</button>
+            </div>
+        </main>
+
+        <!-- RIGHT SIDEBAR (TRENDS & STATS) -->
+        <aside class="hidden lg:block w-80 p-4 sticky top-0 h-screen overflow-y-auto">
+            <!-- Trending Topics Card -->
+            <div class="bg-twitter-darkCard rounded-2xl p-4 border border-twitter-darkBorder mb-4">
+                <h2 class="text-lg font-bold mb-3 px-1">Актуальные темы</h2>
+                <div class="space-y-3">
+                    <div onclick="setFilter('#механика')" class="p-2 rounded-xl hover:bg-slate-900/80 cursor-pointer transition">
+                        <div class="text-xs text-twitter-darkTextSec flex justify-between">
+                            <span>Физика • Тренды</span>
+                            <i class="fa-solid fa-ellipsis"></i>
+                        </div>
+                        <div class="font-bold text-sm text-slate-100">#механика</div>
+                        <div class="text-xs text-twitter-darkTextSec">4 формулы в базе</div>
+                    </div>
+                    <div onclick="setFilter('#электричество')" class="p-2 rounded-xl hover:bg-slate-900/80 cursor-pointer transition">
+                        <div class="text-xs text-twitter-darkTextSec flex justify-between">
+                            <span>Электродинамика</span>
+                            <i class="fa-solid fa-ellipsis"></i>
+                        </div>
+                        <div class="font-bold text-sm text-slate-100">#электричество</div>
+                        <div class="text-xs text-twitter-darkTextSec">3 формулы в базе</div>
+                    </div>
+                    <div onclick="setFilter('#термодинамика')" class="p-2 rounded-xl hover:bg-slate-900/80 cursor-pointer transition">
+                        <div class="text-xs text-twitter-darkTextSec flex justify-between">
+                            <span>Молекулярная физика</span>
+                            <i class="fa-solid fa-ellipsis"></i>
+                        </div>
+                        <div class="font-bold text-sm text-slate-100">#термодинамика</div>
+                        <div class="text-xs text-twitter-darkTextSec">3 формулы в базе</div>
+                    </div>
+                    <div onclick="setFilter('#квантовая_физика')" class="p-2 rounded-xl hover:bg-slate-900/80 cursor-pointer transition">
+                        <div class="text-xs text-twitter-darkTextSec flex justify-between">
+                            <span>Кванты</span>
+                            <i class="fa-solid fa-ellipsis"></i>
+                        </div>
+                        <div class="font-bold text-sm text-slate-100">#квантовая_физика</div>
+                        <div class="text-xs text-twitter-darkTextSec">2 формулы в базе</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Learned Formulas -->
+            <div class="bg-twitter-darkCard rounded-2xl p-4 border border-twitter-darkBorder">
+                <h2 class="text-lg font-bold mb-3 px-1">Топ популярных формул</h2>
+                <div id="top-formulas-list" class="space-y-3">
+                    <!-- Dynamic rendering -->
+                </div>
+            </div>
+            
+            <!-- Footer links -->
+            <div class="text-xs text-twitter-darkTextSec px-4 mt-6 space-y-1">
+                <p>Физика X Шпаргалка © 2026</p>
+                <p>Подготовка к ЕГЭ, ОГЭ и контрольным</p>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- MODAL: ADD NEW FORMULA -->
+    <div id="add-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-black border border-twitter-darkBorder w-full max-w-lg rounded-2xl p-6 shadow-2xl relative animate-fade-in">
+            <button onclick="closeNewFormulaModal()" class="absolute top-4 right-4 text-twitter-darkTextSec hover:text-white p-2 rounded-full hover:bg-slate-900">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-feather-pointed text-twitter-blue"></i>
+                Опубликовать формулу
+            </h2>
+            
+            <form id="new-formula-form" onsubmit="handleAddNewFormula(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-twitter-darkTextSec mb-1 uppercase">Название формулы / Заголовок</label>
+                    <input type="text" id="input-title" required placeholder="Второй закон Ньютона" 
+                           class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-sm text-slate-100 focus:outline-none focus:border-twitter-blue">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-twitter-darkTextSec mb-1 uppercase">Автор (Учёный или Раздел)</label>
+                    <input type="text" id="input-author" required placeholder="Исаак Ньютон" 
+                           class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-sm text-slate-100 focus:outline-none focus:border-twitter-blue">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-twitter-darkTextSec mb-1 uppercase">Формула (LaTeX / Текст)</label>
+                    <input type="text" id="input-latex" required placeholder="F = m \cdot a" 
+                           class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-sm text-slate-100 focus:outline-none focus:border-twitter-blue font-mono">
+                    <p class="text-[11px] text-twitter-darkTextSec mt-1">Пример: F = m \cdot a или E = m c^2</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-twitter-darkTextSec mb-1 uppercase">Пояснение / Переменные</label>
+                    <textarea id="input-desc" required rows="3" placeholder="F - сила (Н), m - масса (кг), a - ускорение (м/с²)" 
+                              class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-sm text-slate-100 focus:outline-none focus:border-twitter-blue resize-none"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-twitter-darkTextSec mb-1 uppercase">Хештеги (через пробел)</label>
+                    <input type="text" id="input-tags" required placeholder="#механика #динамика #егэ" 
+                           class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-sm text-slate-100 focus:outline-none focus:border-twitter-blue">
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeNewFormulaModal()" class="px-5 py-2.5 rounded-full border border-slate-700 text-sm font-medium hover:bg-slate-900 transition">Отмена</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-full bg-twitter-blue hover:bg-blue-500 text-white text-sm font-bold shadow-md transition">Твитнуть формулу</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-twitter-blue text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-3 transition-transform duration-300 translate-y-24 z-50">
+        <i class="fa-solid fa-circle-check text-lg"></i>
+        <span id="toast-message" class="text-sm font-medium">Ссылка скопирована!</span>
+    </div>
+
+    <script>
+        // Initial formulas dataset
+        const initialFormulas = [
+            {
+                id: 'f1',
+                authorName: 'Исаак Ньютон',
+                handle: 'Newton_Official',
+                avatar: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=120&q=80',
+                verified: true,
+                title: 'Второй закон Ньютона',
+                latex: 'F = m \\cdot a',
+                description: 'Ускорение тела прямо пропорционально равнодействующей всех сил, приложенных к телу, и обратно пропорционально его массе.',
+                vars: 'F — сила (Н), m — масса (кг), a — ускорение (м/с²)',
+                hashtags: ['#механика', '#динамика', '#егэ'],
+                learnedCount: 1420,
+                retweets: 320,
+                date: '1687 г.'
+            },
+            {
+                id: 'f2',
+                authorName: 'Альберт Эйнштейн',
+                handle: 'Einstein_Relativity',
+                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
+                verified: true,
+                title: 'Эквивалентность массы и энергии',
+                latex: 'E = m c^2',
+                description: 'Полная энергия тела равна произведению его массы на квадрат скорости света в вакууме. Фундаментальный закон СТО.',
+                vars: 'E — энергия (Дж), m — масса (кг), c — скорость света (~3·10⁸ м/с)',
+                hashtags: ['#квантовая_физика', '#сто', '#теоретическая_физика'],
+                learnedCount: 2890,
+                retweets: 890,
+                date: '1905 г.'
+            },
+            {
+                id: 'f3',
+                authorName: 'Георг Ом',
+                handle: 'Ohm_Electricity',
+                avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80',
+                verified: false,
+                title: 'Закон Ома для участка цепи',
+                latex: 'I = \\frac{U}{R}',
+                description: 'Сила тока в участке цепи прямо пропорциональна напряжению на концах этого участка и обратно пропорциональна его сопротивлению.',
+                vars: 'I — сила тока (А), U — напряжение (В), R — сопротивление (Ом)',
+                hashtags: ['#электричество', '#ток', '#огэ'],
+                learnedCount: 1980,
+                retweets: 410,
+                date: '1827 г.'
+            },
+            {
+                id: 'f4',
+                authorName: 'Галилео Галилей',
+                handle: 'Galileo_Kinematics',
+                avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=120&q=80',
+                verified: true,
+                title: 'Уравнение скорости при равноускоренном движении',
+                latex: 'v = v_0 + a t',
+                description: 'Мгновенная скорость тела в любой момент времени при движении с постоянным ускорением.',
+                vars: 'v — конечная скорость (м/с), v₀ — начальная скорость (м/с), a — ускорение (м/с²), t — время (с)',
+                hashtags: ['#кинематика', '#механика'],
+                learnedCount: 1650,
+                retweets: 240,
+                date: '1638 г.'
+            },
+            {
+                id: 'f5',
+                authorName: 'Джеймс Джоуль & Эмилий Ленц',
+                handle: 'Joule_Lenz_HQ',
+                avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=120&q=80',
+                verified: false,
+                title: 'Закон Джоуля-Ленца',
+                latex: 'Q = I^2 R t',
+                description: 'Количество теплоты, выделяемое проводником с током, равно произведению квадрата силы тока, сопротивления проводника и времени прохождения тока.',
+                vars: 'Q — теплота (Дж), I — сила тока (А), R — сопротивление (Ом), t — время (с)',
+                hashtags: ['#электричество', '#термодинамика'],
+                learnedCount: 1120,
+                retweets: 195,
+                date: '1841 г.'
+            },
+            {
+                id: 'f6',
+                authorName: 'Макс Планк',
+                handle: 'Planck_Quantum',
+                avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=120&q=80',
+                verified: true,
+                title: 'Энергия фотона',
+                latex: 'E = h \\nu',
+                description: 'Энергия кванта света (фотона) прямо пропорциональна частоте световой волны.',
+                vars: 'E — энергия фотона (Дж), h — постоянная Планка (6.63·10⁻³⁴ Дж·с), ν — частота (Гц)',
+                hashtags: ['#квантовая_физика', '#оптика', '#егэ'],
+                learnedCount: 940,
+                retweets: 310,
+                date: '1900 г.'
+            },
+            {
+                id: 'f7',
+                authorName: 'Исаак Ньютон',
+                handle: 'Newton_Official',
+                avatar: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=120&q=80',
+                verified: true,
+                title: 'Закон всемирного тяготения',
+                latex: 'F = G \\frac{m_1 m_2}{r^2}',
+                description: 'Сила гравитационного притяжения между двумя материальными точками прямо пропорциональна произведению их масс и обратно пропорциональна квадрату расстояния между ними.',
+                vars: 'G — гравитационная постоянная (6.67·10⁻¹¹ Н·м²/кг²), m₁, m₂ — массы (кг), r — расстояние (м)',
+                hashtags: ['#механика', '#гравитация'],
+                learnedCount: 1780,
+                retweets: 512,
+                date: '1687 г.'
+            },
+            {
+                id: 'f8',
+                authorName: 'Снеллиус & Декарт',
+                handle: 'Optics_Master',
+                avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=120&q=80',
+                verified: false,
+                title: 'Закон преломления света (Снеллиуса)',
+                latex: '\\frac{\\sin \\alpha}{\\sin \\beta} = \\frac{n_2}{n_1}',
+                description: 'Отношение синуса угла падения к синусу угла преломления есть величина постоянная для двух данных сред и равная отношению их показателей преломления.',
+                vars: 'α — угол падения, β — угол преломления, n₁, n₂ — показатели преломления сред',
+                hashtags: ['#оптика', '#волна'],
+                learnedCount: 830,
+                retweets: 130,
+                date: '1621 г.'
+            },
+            {
+                id: 'f9',
+                authorName: 'Клоде Клапейрон',
+                handle: 'Thermo_Dynamics',
+                avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
+                verified: false,
+                title: 'Уравнение Менделеева-Клапейрона',
+                latex: 'p V = \\frac{m}{M} R T',
+                description: 'Уравнение состояния идеального газа, связывающее давление, объем, температуру и массу газа.',
+                vars: 'p — давление (Па), V — объем (м³), m — масса (кг), M — молярная масса (кг/моль), R — газовая постоянная (8.31 Дж/(моль·К)), T — температура (К)',
+                hashtags: ['#термодинамика', '#газы', '#егэ'],
+                learnedCount: 1540,
+                retweets: 370,
+                date: '1834 г.'
+            }
+        ];
+
+        // State Management
+        let formulas = [];
+        let learnedSet = new Set();
+        let bookmarkedSet = new Set();
+        let currentFilter = 'all';
+        let searchQuery = '';
+        let onlyLearnedMode = false;
+
+        // Load data from LocalStorage or initialize
+        function initData() {
+            const savedFormulas = localStorage.getItem('physics_x_formulas');
+            if (savedFormulas) {
+                try {
+                    formulas = JSON.parse(savedFormulas);
+                } catch(e) {
+                    formulas = [...initialFormulas];
+                }
+            } else {
+                formulas = [...initialFormulas];
+            }
+
+            const savedLearned = localStorage.getItem('physics_x_learned');
+            if (savedLearned) {
+                try {
+                    learnedSet = new Set(JSON.parse(savedLearned));
+                } catch(e) {
+                    learnedSet = new Set();
+                }
+            }
+
+            const savedBookmarks = localStorage.getItem('physics_x_bookmarks');
+            if (savedBookmarks) {
+                try {
+                    bookmarkedSet = new Set(JSON.parse(savedBookmarks));
+                } catch(e) {
+                    bookmarkedSet = new Set();
+                }
+            }
+
+            renderFeed();
+            renderTopFormulas();
+            updateStats();
+        }
+
+        function saveData() {
+            localStorage.setItem('physics_x_formulas', JSON.stringify(formulas));
+            localStorage.setItem('physics_x_learned', JSON.stringify(Array.from(learnedSet)));
+            localStorage.setItem('physics_x_bookmarks', JSON.stringify(Array.from(bookmarkedSet)));
+        }
+
+        // Render Formula Cards
+        function renderFeed() {
+            const feed = document.getElementById('tweets-feed');
+            const emptyState = document.getElementById('empty-state');
+            feed.innerHTML = '';
+
+            let filtered = formulas.filter(item => {
+                // Category Filter
+                if (currentFilter !== 'all') {
+                    const tagMatch = item.hashtags.some(t => t.toLowerCase() === currentFilter.toLowerCase());
+                    if (!tagMatch) return false;
+                }
+
+                // Learned mode filter
+                if (onlyLearnedMode && !learnedSet.has(item.id)) {
+                    return false;
+                }
+
+                // Search query filter
+                if (searchQuery.trim() !== '') {
+                    const q = searchQuery.toLowerCase();
+                    const textContent = `${item.title} ${item.authorName} ${item.handle} ${item.description} ${item.vars} ${item.hashtags.join(' ')}`.toLowerCase();
+                    if (!textContent.includes(q)) return false;
+                }
+
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            filtered.forEach(item => {
+                const isLearned = learnedSet.has(item.id);
+                const isBookmarked = bookmarkedSet.has(item.id);
+                
+                const tweetEl = document.createElement('article');
+                tweetEl.className = 'p-4 hover:bg-slate-950/60 transition cursor-pointer border-b border-twitter-darkBorder flex gap-3 animate-fade-in';
+                
+                // Render KaTeX HTML dynamically
+                let renderedMath = item.latex;
+                try {
+                    renderedMath = katex.renderToString(item.latex, { displayMode: true, throwOnError: false });
+                } catch (e) {
+                    renderedMath = `<span class="font-mono text-lg text-twitter-blue">${item.latex}</span>`;
+                }
+
+                const tagsHTML = item.hashtags.map(tag => 
+                    `<span onclick="event.stopPropagation(); setFilter('${tag}')" class="text-twitter-blue hover:underline cursor-pointer mr-1.5 font-normal">${tag}</span>`
+                ).join(' ');
+
+                tweetEl.innerHTML = `
+                    <img src="${item.avatar}" alt="${item.authorName}" class="w-10 h-10 rounded-full object-cover">
+                    <div class="flex-1 min-w-0">
+                        <!-- Tweet Header -->
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-1.5 flex-wrap truncate">
+                                <span class="font-bold text-sm text-slate-100 hover:underline truncate">${item.authorName}</span>
+                                ${item.verified ? '<i class="fa-solid fa-circle-check text-twitter-blue text-xs"></i>' : ''}
+                                <span class="text-twitter-darkTextSec text-xs truncate">@${item.handle}</span>
+                                <span class="text-twitter-darkTextSec text-xs">·</span>
+                                <span class="text-twitter-darkTextSec text-xs">${item.date || 'Вчера'}</span>
+                            </div>
+                            <button class="text-twitter-darkTextSec hover:text-white p-1">
+                                <i class="fa-solid fa-ellipsis"></i>
+                            </button>
+                        </div>
+
+                        <!-- Formula Title -->
+                        <h3 class="font-bold text-base mt-1 text-slate-100">${item.title}</h3>
+
+                        <!-- Math Formula Box -->
+                        <div class="my-3 p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-center text-xl overflow-x-auto select-all shadow-inner">
+                            ${renderedMath}
+                        </div>
+
+                        <!-- Tweet Description & Variables -->
+                        <p class="text-sm text-slate-300 leading-relaxed">${item.description}</p>
+                        ${item.vars ? `<div class="mt-2 text-xs text-twitter-darkTextSec bg-slate-900/40 p-2.5 rounded-lg border border-slate-800/80"><span class="font-semibold text-slate-400">Переменные:</span> ${item.vars}</div>` : ''}
+
+                        <!-- Hashtags -->
+                        <div class="mt-2.5 text-xs">
+                            ${tagsHTML}
+                        </div>
+
+                        <!-- Action Controls Bar -->
+                        <div class="flex items-center justify-between mt-3 text-twitter-darkTextSec text-xs max-w-md">
+                            <!-- Comment / info -->
+                            <button class="flex items-center gap-2 hover:text-twitter-blue transition group p-2">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center group-hover:bg-twitter-blue/10">
+                                    <i class="fa-regular fa-comment text-sm"></i>
+                                </div>
+                                <span>Вопрос</span>
+                            </button>
+
+                            <!-- Share/Copy -->
+                            <button onclick="event.stopPropagation(); copyFormula('${item.id}')" class="flex items-center gap-2 hover:text-green-500 transition group p-2">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center group-hover:bg-green-500/10">
+                                    <i class="fa-solid fa-retweet text-sm"></i>
+                                </div>
+                                <span>${item.retweets}</span>
+                            </button>
+
+                            <!-- Learned / Like Button -->
+                            <button onclick="event.stopPropagation(); toggleLearned('${item.id}')" class="flex items-center gap-2 ${isLearned ? 'text-emerald-500 font-bold' : 'hover:text-emerald-500'} transition group p-2">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center ${isLearned ? 'bg-emerald-500/10' : 'group-hover:bg-emerald-500/10'}">
+                                    <i class="${isLearned ? 'fa-solid fa-circle-check text-base scale-110' : 'fa-regular fa-circle-check text-sm'} transition-transform"></i>
+                                </div>
+                                <span class="select-none">${item.learnedCount + (isLearned ? 1 : 0)} выучили</span>
+                            </button>
+
+                            <!-- Bookmark -->
+                            <button onclick="event.stopPropagation(); toggleBookmark('${item.id}')" class="flex items-center gap-2 ${isBookmarked ? 'text-twitter-blue' : 'hover:text-twitter-blue'} transition group p-2">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center ${isBookmarked ? 'bg-twitter-blue/10' : 'group-hover:bg-twitter-blue/10'}">
+                                    <i class="${isBookmarked ? 'fa-solid fa-bookmark' : 'fa-regular fa-bookmark'} text-sm"></i>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                feed.appendChild(tweetEl);
+            });
+        }
+
+        // Top Formulas in Right Sidebar
+        function renderTopFormulas() {
+            const topList = document.getElementById('top-formulas-list');
+            topList.innerHTML = '';
+
+            const sorted = [...formulas].sort((a, b) => {
+                const countA = a.learnedCount + (learnedSet.has(a.id) ? 1 : 0);
+                const countB = b.learnedCount + (learnedSet.has(b.id) ? 1 : 0);
+                return countB - countA;
+            }).slice(0, 4);
+
+            sorted.forEach(item => {
+                const isLearned = learnedSet.has(item.id);
+                const el = document.createElement('div');
+                el.className = 'flex items-center justify-between p-2 rounded-xl hover:bg-slate-900/80 transition cursor-pointer text-xs';
+                el.onclick = () => {
+                    document.getElementById('search-input').value = item.title;
+                    handleSearch();
+                };
+                el.innerHTML = `
+                    <div class="flex flex-col min-w-0 pr-2">
+                        <span class="font-bold text-slate-200 truncate">${item.title}</span>
+                        <span class="text-twitter-darkTextSec font-mono">${item.latex}</span>
+                    </div>
+                    <span class="px-2 py-1 rounded-full ${isLearned ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-slate-900 text-twitter-darkTextSec'} font-semibold whitespace-nowrap">
+                        ${item.learnedCount + (isLearned ? 1 : 0)} <i class="fa-solid fa-user-check text-[10px]"></i>
+                    </span>
+                `;
+                topList.appendChild(el);
+            });
+        }
+
+        // Toggle Learned state
+        function toggleLearned(id) {
+            if (learnedSet.has(id)) {
+                learnedSet.delete(id);
+                showToast('Формула удалена из выученных');
+            } else {
+                learnedSet.add(id);
+                showToast('Отлично! Формула отмечена как выученная 🎉');
+            }
+            saveData();
+            renderFeed();
+            renderTopFormulas();
+            updateStats();
+        }
+
+        // Toggle Bookmark
+        function toggleBookmark(id) {
+            if (bookmarkedSet.has(id)) {
+                bookmarkedSet.delete(id);
+                showToast('Формула удалена из закладок');
+            } else {
+                bookmarkedSet.add(id);
+                showToast('Формула сохранена в закладки');
+            }
+            saveData();
+            renderFeed();
+        }
+
+        // Copy Formula info to Clipboard
+        function copyFormula(id) {
+            const item = formulas.find(f => f.id === id);
+            if (!item) return;
+
+            const textToCopy = `Формула по физике: ${item.title}\n${item.latex}\n${item.description}\nХештеги: ${item.hashtags.join(' ')}`;
+            
+            // execCommand fallback for strict browser sandboxes
+            const dummy = document.createElement("textarea");
+            document.body.appendChild(dummy);
+            dummy.value = textToCopy;
+            dummy.select();
+            document.execCommand("copy");
+            document.body.removeChild(dummy);
+
+            showToast('Формула скопирована в буфер обмена!');
+        }
+
+        // Search & Filter handlers
+        function handleSearch() {
+            const input = document.getElementById('search-input');
+            const clearBtn = document.getElementById('clear-search-btn');
+            searchQuery = input.value;
+
+            if (searchQuery.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+
+            renderFeed();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('search-input');
+            input.value = '';
+            searchQuery = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            renderFeed();
+        }
+
+        function setFilter(tag) {
+            currentFilter = tag;
+            onlyLearnedMode = false;
+            
+            // Update Chip UI
+            document.querySelectorAll('.chip-btn').forEach(btn => {
+                if (btn.innerText.trim().toLowerCase() === tag.toLowerCase()) {
+                    btn.className = 'chip-btn bg-twitter-blue text-white px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition';
+                } else {
+                    btn.className = 'chip-btn bg-slate-900 hover:bg-slate-800 text-twitter-darkTextSec border border-slate-800 px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition';
+                }
+            });
+
+            // Update Nav button style
+            document.getElementById('learned-filter-btn').classList.remove('text-twitter-blue');
+
+            renderFeed();
+        }
+
+        function toggleOnlyLearned() {
+            onlyLearnedMode = !onlyLearnedMode;
+            const btn = document.getElementById('learned-filter-btn');
+            
+            if (onlyLearnedMode) {
+                btn.classList.add('text-twitter-blue');
+                btn.classList.remove('text-slate-300');
+            } else {
+                btn.classList.remove('text-twitter-blue');
+                btn.classList.add('text-slate-300');
+            }
+
+            renderFeed();
+        }
+
+        // Stats update
+        function updateStats() {
+            document.getElementById('total-learned-count').innerText = learnedSet.size;
+            document.getElementById('total-formulas-count').innerText = formulas.length;
+        }
+
+        // Modal Controls
+        function openNewFormulaModal() {
+            document.getElementById('add-modal').classList.remove('hidden');
+        }
+
+        function closeNewFormulaModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+        }
+
+        function handleAddNewFormula(event) {
+            event.preventDefault();
+            const title = document.getElementById('input-title').value.trim();
+            const authorName = document.getElementById('input-author').value.trim();
+            const latex = document.getElementById('input-latex').value.trim();
+            const description = document.getElementById('input-desc').value.trim();
+            const tagsInput = document.getElementById('input-tags').value.trim();
+
+            const hashtags = tagsInput.split(' ')
+                .map(t => t.trim())
+                .filter(t => t.length > 0)
+                .map(t => t.startsWith('#') ? t : `#${t}`);
+
+            const newFormula = {
+                id: 'custom_' + Date.now(),
+                authorName: authorName,
+                handle: authorName.toLowerCase().replace(/\s+/g, '_'),
+                avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
+                verified: false,
+                title: title,
+                latex: latex,
+                description: description,
+                vars: '',
+                hashtags: hashtags.length > 0 ? hashtags : ['#физика'],
+                learnedCount: 1,
+                retweets: 0,
+                date: 'Только что'
+            };
+
+            formulas.unshift(newFormula);
+            learnedSet.add(newFormula.id); // Automatically mark as learned for author
+            saveData();
+            
+            // Reset form & Close modal
+            document.getElementById('new-formula-form').reset();
+            closeNewFormulaModal();
+            
+            renderFeed();
+            renderTopFormulas();
+            updateStats();
+            showToast('Ваша формула успешно опубликована в Ленту!');
+        }
+
+        // Toast Helper
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = msg;
+            toast.classList.remove('translate-y-24');
+            toast.classList.add('translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0');
+                toast.classList.add('translate-y-24');
+            }, 3000);
+        }
+
+        // Initialize App on load
+        window.onload = function() {
+            initData();
+        };
+    </script>
+</body>
+</html>

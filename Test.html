@@ -1,0 +1,2694 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>СЕКТОР-C // ТАКТИЧЕСКАЯ ЗАЧИСТКА (HL / READY OR NOT)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            box-sizing: border-box;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #10151b;
+            font-family: 'Chakra Petch', 'JetBrains Mono', sans-serif;
+            color: #ff9d00;
+        }
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Фирменное янтарное свечение интерфейса костюма HEV */
+        .hev-glow {
+            text-shadow: 0 0 8px rgba(255, 157, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.9);
+        }
+        .hev-box {
+            background: rgba(14, 15, 18, 0.68);
+            border: 1px solid rgba(255, 157, 0, 0.34);
+            backdrop-filter: blur(4px);
+        }
+        .safe-box {
+            background: rgba(6, 36, 32, 0.78);
+            border: 1px solid rgba(16, 185, 129, 0.65);
+            box-shadow: 0 0 16px rgba(16, 185, 129, 0.25);
+        }
+        /* Ненавязчивый тактический оверлей камеры (опционально) */
+        .tactical-vignette {
+            background: radial-gradient(circle at center, transparent 62%, rgba(8, 12, 16, 0.38) 100%);
+        }
+        /* Виньетка получения урона / критического состояния */
+        #damageOverlay {
+            background: radial-gradient(circle at center, transparent 45%, rgba(220, 38, 38, 0.55) 100%);
+            transition: opacity 0.18s ease-out;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: rgba(255, 157, 0, 0.22);
+            height: 6px;
+            border-radius: 3px;
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 2px;
+            background: #ff9d00;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(255, 157, 0, 0.7);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Холст -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Ненавязчивый тактический оверлей объектива (без искажений геометрии) -->
+    <div id="bodycamLensOverlay" class="fixed inset-0 z-10 pointer-events-none tactical-vignette">
+        <div class="hidden sm:flex items-center gap-2 absolute top-3 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded bg-black/40 border border-white/10 text-[10px] font-mono text-slate-300/80 tracking-widest">
+            <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
+            <span>HEV-TAC CAM // REC</span>
+            <span id="recTimestamp">00:00:00</span>
+        </div>
+    </div>
+
+    <!-- Индикатор получения урона / критического состояния -->
+    <div id="damageOverlay" class="fixed inset-0 z-10 pointer-events-none opacity-0"></div>
+
+    <!-- ===================================================================== -->
+    <!-- ДИНАМИЧЕСКИЙ ПРИЦЕЛ В СТИЛЕ HALF-LIFE 2 / READY OR NOT                -->
+    <!-- ===================================================================== -->
+    <div id="crosshairContainer" class="fixed inset-0 z-10 pointer-events-none flex items-center justify-center transition-opacity duration-100">
+        <div class="relative flex items-center justify-center">
+            <div class="w-1.5 h-1.5 rounded-full bg-[#ffaa00] shadow-[0_0_6px_#ff9900]"></div>
+            <div id="chTop" class="absolute w-[2px] h-2.5 bg-[#ffaa00]/90 -translate-y-3 transition-transform duration-75"></div>
+            <div id="chBottom" class="absolute w-[2px] h-2.5 bg-[#ffaa00]/90 translate-y-3 transition-transform duration-75"></div>
+            <div id="chLeft" class="absolute h-[2px] w-2.5 bg-[#ffaa00]/90 -translate-x-3 transition-transform duration-75"></div>
+            <div id="chRight" class="absolute h-[2px] w-2.5 bg-[#ffaa00]/90 translate-x-3 transition-transform duration-75"></div>
+            <!-- Дуговые индикаторы HL2 -->
+            <svg class="w-12 h-12 opacity-65" viewBox="0 0 48 48">
+                <path d="M 10 16 A 16 16 0 0 0 10 32" fill="none" stroke="#ff9d00" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M 38 16 A 16 16 0 0 1 38 32" fill="none" stroke="#ff9d00" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ВНУТРИИГРОВОЙ HUD КОСТЮМА H.E.V. MARK V                                -->
+    <!-- ===================================================================== -->
+    <div id="hevHud" class="fixed inset-0 z-10 pointer-events-none p-4 sm:p-6 flex flex-col justify-between hidden">
+        
+        <!-- Верхняя панель: Статус сектора, Счётчик роботов и Радар -->
+        <div class="flex justify-between items-start gap-3">
+            <!-- Левый верхний угол: Телеметрия комплекса и цель миссии -->
+            <div class="flex flex-col gap-2">
+                <div class="hev-box px-3.5 py-2 rounded flex flex-col gap-0.5 hev-glow">
+                    <div class="flex items-center gap-2 text-xs sm:text-sm font-bold tracking-widest text-[#ffb732]">
+                        <span class="text-base leading-none">λ</span>
+                        <span>BLACK MESA // СЕКТОР-C</span>
+                    </div>
+                    <div class="text-[11px] text-amber-200/85 font-mono flex items-center gap-2">
+                        <span>ДРОНЫ: <b id="robotsLeftHud" class="text-red-400">0</b>/<b id="robotsTotalHud" class="text-amber-300">0</b></span>
+                        <span>•</span>
+                        <span><b id="fpsCounter" class="text-emerald-400">60</b> FPS</span>
+                    </div>
+                </div>
+
+                <!-- Плашка безопасной зоны -->
+                <div id="safeZoneBadge" class="safe-box px-3.5 py-1.5 rounded flex items-center gap-2 text-emerald-300 text-xs font-bold tracking-wider hidden">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span>В БЕЗОПАСНОЙ ЗОНЕ • ВОССТАНОВЛЕНИЕ</span>
+                </div>
+
+                <!-- Всплывающее уведомление о подборе ресурсов / регенерации -->
+                <div id="pickupToast" class="hev-box px-3 py-1 rounded text-[11px] font-mono text-cyan-300 opacity-0 transition-opacity duration-200">
+                    СИСТЕМА ГОТОВА
+                </div>
+            </div>
+
+            <!-- Правый верхний угол: Тактический радар с безопасными зонами -->
+            <div class="hev-box p-2 rounded flex flex-col items-center gap-1">
+                <canvas id="minimapCanvas" width="144" height="144" class="rounded bg-[#0b1016]/95 border border-amber-500/25"></canvas>
+                <div class="w-full flex justify-between text-[10px] text-amber-300/85 font-mono px-0.5">
+                    <span class="text-emerald-400">■ SAFE</span>
+                    <span id="flashlightBadge" class="text-amber-400">ФОНАРЬ [F]: ВЫКЛ</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Нижняя панель: Счётчики HEV Suit и Боеприпасы -->
+        <div class="flex flex-wrap justify-between items-end gap-3">
+            <!-- Левый блок: ЗДОРОВЬЕ и КОСТЮМ -->
+            <div class="flex items-center gap-2.5 sm:gap-3.5">
+                <!-- Здоровье -->
+                <div id="healthBox" class="hev-box px-3.5 py-2 rounded flex items-baseline gap-2.5 hev-glow transition-colors">
+                    <div class="flex flex-col">
+                        <span class="text-[10px] sm:text-xs font-bold tracking-wider text-amber-300/85">ЗДОРОВЬЕ</span>
+                        <span id="regenStatusText" class="text-[9px] font-mono text-emerald-400 hidden">АВТО-РЕГЕН ≤15</span>
+                    </div>
+                    <span id="hpDisplay" class="text-2xl sm:text-4xl font-bold tracking-tight text-[#ffaa00]">100</span>
+                </div>
+                <!-- Костюм HEV -->
+                <div class="hev-box px-3.5 py-2 rounded flex items-baseline gap-2.5 hev-glow">
+                    <span class="text-[10px] sm:text-xs font-bold tracking-wider text-amber-300/85">КОСТЮМ</span>
+                    <span id="armorDisplay" class="text-2xl sm:text-4xl font-bold tracking-tight text-[#ffaa00]">50</span>
+                </div>
+            </div>
+
+            <!-- Центр: Тактические подсказки Ready or Not / HL -->
+            <div class="hidden xl:flex items-center gap-2.5 hev-box px-3.5 py-1.5 rounded text-[11px] text-amber-200/85 font-mono">
+                <span><b class="text-white">WASD</b> Шаг</span>
+                <span>•</span>
+                <span><b class="text-white">Q/E</b> Наклон</span>
+                <span>•</span>
+                <span><b class="text-white">ПКМ</b> Прицел+ЛЦУ</span>
+                <span>•</span>
+                <span><b class="text-white">C</b> Присед</span>
+                <span>•</span>
+                <span><b class="text-white">R</b> Перезарядка</span>
+                <span>•</span>
+                <span><b class="text-white">ESC</b> Пауза</span>
+            </div>
+
+            <!-- Правый блок: БОЕПРИПАСЫ (Магазин | Запас) -->
+            <div class="hev-box px-3.5 py-2 rounded flex items-baseline gap-3 hev-glow ml-auto sm:ml-0">
+                <div class="flex flex-col">
+                    <span class="text-[10px] font-bold tracking-wider text-amber-300/85">ПАТРОНЫ</span>
+                    <span id="reloadIndicator" class="text-[10px] font-mono text-cyan-300 hidden">ПЕРЕЗАРЯДКА...</span>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="ammoMagDisplay" class="text-2xl sm:text-4xl font-bold tracking-tight text-[#ffaa00]">30</span>
+                    <span class="text-lg sm:text-xl text-amber-500/70 font-bold">|</span>
+                    <span id="ammoReserveDisplay" class="text-lg sm:text-2xl font-bold text-amber-300/90">90</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 1. ОТДЕЛЬНОЕ ГЛАВНОЕ МЕНЮ (TITLE SCREEN)                              -->
+    <!-- ===================================================================== -->
+    <div id="mainMenuScreen" class="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/88 backdrop-blur-md">
+        <div class="max-w-xl w-full mx-4 bg-[#11151b]/95 border border-amber-500/45 rounded-lg p-6 sm:p-8 shadow-[0_0_50px_rgba(0,0,0,0.9)] relative overflow-hidden">
+            <!-- Полоса безопасности Black Mesa -->
+            <div class="h-2.5 -mx-8 -mt-8 mb-6" style="background: repeating-linear-gradient(-45deg, #f59e0b, #f59e0b 12px, #18181b 12px, #18181b 24px);"></div>
+
+            <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2 text-xs text-amber-400 font-bold tracking-widest">
+                    <span class="text-lg leading-none">λ</span>
+                    <span>BLACK MESA // ТАКТИЧЕСКИЙ ПРОТОКОЛ</span>
+                </div>
+                <span class="text-xs text-slate-400 font-mono">VER 4.0</span>
+            </div>
+
+            <h1 class="text-3xl sm:text-4xl font-bold text-white tracking-wide mb-2">
+                СЕКТОР-C <span class="text-[#ff9d00]">// ЗАЧИСТКА</span>
+            </h1>
+            <p class="text-slate-300 text-xs sm:text-sm mb-5 leading-relaxed">
+                Зачистите исследовательский комплекс от автономных боевых дронов. Используйте наклоны из-за укрытий (<b class="text-amber-300">Q/E</b>), безопасные зоны с зелёной подсветкой, аптечки и боеприпасы.
+            </p>
+
+            <!-- Параметры новой операции -->
+            <div class="space-y-4 mb-6 bg-slate-900/90 border border-slate-800 p-4 rounded">
+                <!-- Размер сектора и количество дронов -->
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-amber-300 font-semibold mb-1.5">
+                        Масштаб сектора и угроза
+                    </label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button data-sector="small" class="sector-btn py-2 px-2 rounded text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                            МАЛЫЙ (5 ДРОНОВ)
+                        </button>
+                        <button data-sector="medium" class="sector-btn py-2 px-2 rounded text-xs font-bold border border-amber-500 bg-amber-500/20 text-amber-300 transition cursor-pointer">
+                            СРЕДНИЙ (8 ДРОНОВ)
+                        </button>
+                        <button data-sector="large" class="sector-btn py-2 px-2 rounded text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                            БОЛЬШОЙ (12 ДРОНОВ)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Чувствительность мыши -->
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="mainSensSlider" class="text-xs uppercase tracking-wider text-amber-300 font-semibold">
+                            Чувствительность мыши
+                        </label>
+                        <span id="mainSensVal" class="text-xs font-mono text-white font-bold">2.0</span>
+                    </div>
+                    <input id="mainSensSlider" type="range" min="0.5" max="5.0" step="0.1" value="2.0" class="w-full">
+                </div>
+
+                <!-- Качество графики -->
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="text-xs uppercase tracking-wider text-amber-300 font-semibold">Графика и оптимизация</span>
+                        <span id="mainQualityDesc" class="text-[11px] text-slate-400">Высокое (PBR + Блики)</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button data-quality="low" class="quality-btn py-1.5 px-2 rounded text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                            НИЗКОЕ
+                        </button>
+                        <button data-quality="medium" class="quality-btn py-1.5 px-2 rounded text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                            СРЕДНЕЕ
+                        </button>
+                        <button data-quality="high" class="quality-btn py-1.5 px-2 rounded text-xs font-bold border border-amber-500 bg-amber-500/20 text-amber-300 transition cursor-pointer">
+                            ВЫСОКОЕ
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Сводка управления -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px] text-slate-300 bg-slate-900/60 p-3 rounded border border-slate-800 mb-6 font-mono">
+                <div><span class="text-amber-400 font-bold">WASD</span> — Движение</div>
+                <div><span class="text-amber-400 font-bold">Q / E</span> — Наклоны</div>
+                <div><span class="text-amber-400 font-bold">ПКМ</span> — Прицел + ЛЦУ</div>
+                <div><span class="text-amber-400 font-bold">SHIFT</span> — Спринт</div>
+                <div><span class="text-amber-400 font-bold">SPACE / C</span> — Прыжок / Присед</div>
+                <div><span class="text-amber-400 font-bold">R / F</span> — Перезарядка / Фонарь</div>
+            </div>
+
+            <button id="startOperationBtn" class="w-full py-3.5 px-6 rounded bg-[#ff9d00] hover:bg-[#ffb02e] text-slate-950 font-bold text-sm sm:text-base tracking-wider transition active:scale-95 cursor-pointer shadow-[0_0_24px_rgba(255,157,0,0.4)]">
+                НАЧАТЬ ОПЕРАЦИЮ В СЕКТОРЕ-C
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 2. ОТДЕЛЬНОЕ МЕНЮ ПАУЗЫ (БЕЗ ГЕНЕРАЦИИ НОВОГО ЛАБИРИНТА!)             -->
+    <!-- ===================================================================== -->
+    <div id="pauseMenuScreen" class="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm hidden">
+        <div class="max-w-md w-full mx-4 bg-[#12161d]/95 border border-amber-500/45 rounded-lg p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="text-amber-400 text-lg">λ</span>
+                    <h2 class="text-xl font-bold text-white tracking-wider">ОПЕРАЦИЯ ПРИОСТАНОВЛЕНА</h2>
+                </div>
+                <span class="text-xs font-mono text-amber-400">ПАУЗА</span>
+            </div>
+
+            <div class="space-y-4 mb-6">
+                <!-- Чувствительность мыши в паузе -->
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="pauseSensSlider" class="text-xs uppercase tracking-wider text-amber-300 font-semibold">
+                            Чувствительность мыши
+                        </label>
+                        <span id="pauseSensVal" class="text-xs font-mono text-white font-bold">2.0</span>
+                    </div>
+                    <input id="pauseSensSlider" type="range" min="0.5" max="5.0" step="0.1" value="2.0" class="w-full">
+                </div>
+
+                <!-- Переключатель графики -->
+                <div>
+                    <span class="block text-xs uppercase tracking-wider text-amber-300 font-semibold mb-1.5">Качество графики</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button data-quality="low" class="quality-btn py-1.5 px-2 rounded text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                            НИЗКОЕ
+                        </button>
+                        <button data-quality="medium" class="quality-btn py-1.5 px-2 rounded text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                            СРЕДНЕЕ
+                        </button>
+                        <button data-quality="high" class="quality-btn py-1.5 px-2 rounded text-xs font-bold border border-amber-500 bg-amber-500/20 text-amber-300 transition cursor-pointer">
+                            ВЫСОКОЕ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Тактический оверлей камеры -->
+                <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                    <span class="text-xs text-slate-300">Тактический оверлей камеры (HUD-рамка)</span>
+                    <button id="toggleCamOverlayBtn" class="px-3 py-1 rounded text-xs font-bold bg-amber-500/20 border border-amber-500/50 text-amber-300 cursor-pointer">
+                        ВКЛ
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2.5">
+                <button id="resumeBtn" class="w-full py-3 rounded bg-[#ff9d00] hover:bg-[#ffb02e] text-slate-950 font-bold text-sm tracking-wider transition cursor-pointer">
+                    ПРОДОЛЖИТЬ ОПЕРАЦИЮ
+                </button>
+                <button id="quitToMainBtn" class="w-full py-2.5 rounded bg-slate-800 hover:bg-red-950/70 text-slate-200 hover:text-red-300 border border-slate-700 hover:border-red-500/50 font-bold text-xs tracking-wider transition cursor-pointer">
+                    ВЫЙТИ В ГЛАВНОЕ МЕНЮ (СБРОС СЕКТОРА)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 3. ЭКРАН ЗАВЕРШЕНИЯ РАУНДА (ПОБЕДА / ПОРАЖЕНИЕ)                       -->
+    <!-- ===================================================================== -->
+    <div id="endRoundScreen" class="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/85 backdrop-blur-md hidden">
+        <div class="max-w-md w-full mx-4 bg-[#12161d]/95 border border-amber-500/50 rounded-lg p-7 text-center shadow-2xl">
+            <div id="endRoundBadge" class="inline-block px-3 py-1 rounded text-xs font-mono font-bold mb-3 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                СЕКТОР ЗАЧИЩЕН
+            </div>
+            <h2 id="endRoundTitle" class="text-2xl sm:text-3xl font-bold text-white mb-2">
+                ОПЕРАЦИЯ УСПЕШНО ЗАВЕРШЕНА
+            </h2>
+            <p id="endRoundDesc" class="text-slate-300 text-xs sm:text-sm mb-6">
+                Все автономные боевые дроны в секторе нейтрализованы.
+            </p>
+            <div class="bg-slate-900/90 border border-slate-800 rounded p-3 mb-6 flex justify-around text-xs font-mono">
+                <div>
+                    <div class="text-slate-400">УНИЧТОЖЕНО ДРОНОВ</div>
+                    <div id="endStatsKills" class="text-lg font-bold text-amber-400">0 / 0</div>
+                </div>
+                <div>
+                    <div class="text-slate-400">ВРЕМЯ ОПЕРАЦИИ</div>
+                    <div id="endStatsTime" class="text-lg font-bold text-white">00:00</div>
+                </div>
+            </div>
+            <button id="endToMainBtn" class="w-full py-3 rounded bg-[#ff9d00] hover:bg-[#ffb02e] text-slate-950 font-bold text-sm tracking-wider transition cursor-pointer">
+                ВЕРНУТЬСЯ В ГЛАВНОЕ МЕНЮ
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. СИНТЕЗАТОР ЗВУКОВ HALF-LIFE / HEV SUIT / ТАКТИЧЕСКИХ РОБОТОВ (Web Audio)
+         * ============================================================================
+         */
+        class TacticalAudio {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.ambientStarted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                    this.masterGain = this.ctx.createGain();
+                    this.masterGain.gain.value = 0.72;
+                    this.masterGain.connect(this.ctx.destination);
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+                if (!this.ambientStarted) {
+                    this.startFacilityHum();
+                }
+            }
+
+            startFacilityHum() {
+                try {
+                    this.ambientStarted = true;
+                    const humGain = this.ctx.createGain();
+                    humGain.gain.value = 0.038;
+                    humGain.connect(this.masterGain);
+
+                    const osc = this.ctx.createOscillator();
+                    osc.type = 'sawtooth';
+                    osc.frequency.value = 55;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 135;
+
+                    osc.connect(filter);
+                    filter.connect(humGain);
+                    osc.start();
+                } catch (e) {}
+            }
+
+            playHevBlip(freq1 = 980, freq2 = 1320) {
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    [freq1, freq2].forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+                        gain.gain.setValueAtTime(0.14, now + idx * 0.065);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.055);
+                        osc.connect(gain);
+                        gain.connect(this.masterGain);
+                        osc.start(now + idx * 0.065);
+                        osc.stop(now + idx * 0.065 + 0.06);
+                    });
+                } catch (e) {}
+            }
+
+            // Выстрел импульсного карабина игрока
+            playPlayerShot() {
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const len = Math.floor(this.ctx.sampleRate * 0.14);
+                    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                    const data = buf.getChannelData(0);
+                    for (let i = 0; i < len; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.032));
+                    }
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buf;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(1550, now);
+                    filter.Q.value = 0.85;
+
+                    const shotGain = this.ctx.createGain();
+                    shotGain.gain.setValueAtTime(0.7, now);
+                    shotGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+                    noise.connect(filter);
+                    filter.connect(shotGain);
+                    shotGain.connect(this.masterGain);
+                    noise.start(now);
+
+                    const pulseOsc = this.ctx.createOscillator();
+                    const pulseGain = this.ctx.createGain();
+                    pulseOsc.type = 'sawtooth';
+                    pulseOsc.frequency.setValueAtTime(590, now);
+                    pulseOsc.frequency.exponentialRampToValueAtTime(95, now + 0.09);
+
+                    pulseGain.gain.setValueAtTime(0.24, now);
+                    pulseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+
+                    pulseOsc.connect(pulseGain);
+                    pulseGain.connect(this.masterGain);
+                    pulseOsc.start(now);
+                    pulseOsc.stop(now + 0.1);
+                } catch (e) {}
+            }
+
+            // Сигнал обнаружения игрока боевым роботом (в духе Combine Scanner / Turret)
+            playRobotAlert() {
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.setValueAtTime(780, now + 0.07);
+                    osc.frequency.setValueAtTime(1040, now + 0.14);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                    osc.connect(gain);
+                    gain.connect(this.masterGain);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } catch (e) {}
+            }
+
+            // Плазменный выстрел робота-дрона
+            playRobotShot(dist) {
+                try {
+                    this.init();
+                    const atten = Math.max(0.08, Math.min(1, 16 / Math.max(4, dist)));
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.exponentialRampToValueAtTime(160, now + 0.11);
+                    gain.gain.setValueAtTime(0.26 * atten, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                    osc.connect(gain);
+                    gain.connect(this.masterGain);
+                    osc.start(now);
+                    osc.stop(now + 0.125);
+                } catch (e) {}
+            }
+
+            // Взрыв уничтоженного робота
+            playRobotExplosion() {
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const len = Math.floor(this.ctx.sampleRate * 0.45);
+                    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                    const data = buf.getChannelData(0);
+                    for (let i = 0; i < len; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.12));
+                    }
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buf;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(650, now);
+                    filter.frequency.exponentialRampToValueAtTime(80, now + 0.45);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.75, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.masterGain);
+                    noise.start(now);
+                } catch (e) {}
+            }
+
+            playReload() {
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    [
+                        { t: 0.05, f1: 750, f2: 320, dur: 0.06 },
+                        { t: 0.42, f1: 420, f2: 980, dur: 0.07 },
+                        { t: 0.72, f1: 1450, f2: 650, dur: 0.08 }
+                    ].forEach(s => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(s.f1, now + s.t);
+                        osc.frequency.exponentialRampToValueAtTime(s.f2, now + s.t + s.dur);
+                        gain.gain.setValueAtTime(0.2, now + s.t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + s.t + s.dur);
+                        osc.connect(gain);
+                        gain.connect(this.masterGain);
+                        osc.start(now + s.t);
+                        osc.stop(now + s.t + s.dur + 0.01);
+                    });
+                } catch (e) {}
+            }
+
+            playPickup(type) {
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const freqs = type === 'medkit' ? [520, 780, 1040] : (type === 'battery' ? [440, 880] : [600, 750]);
+                    freqs.forEach((f, i) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(f, now + i * 0.06);
+                        gain.gain.setValueAtTime(0.18, now + i * 0.06);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.08);
+                        osc.connect(gain);
+                        gain.connect(this.masterGain);
+                        osc.start(now + i * 0.06);
+                        osc.stop(now + i * 0.06 + 0.09);
+                    });
+                } catch (e) {}
+            }
+
+            playDamageHit() {
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.exponentialRampToValueAtTime(45, now + 0.16);
+                    gain.gain.setValueAtTime(0.35, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+                    osc.connect(gain);
+                    gain.connect(this.masterGain);
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                } catch (e) {}
+            }
+
+            playShellClink() {
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const freq = 4600 + Math.random() * 800;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    osc.frequency.exponentialRampToValueAtTime(freq * 0.88, now + 0.04);
+                    gain.gain.setValueAtTime(0.045, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.045);
+                    osc.connect(gain);
+                    gain.connect(this.masterGain);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                } catch (e) {}
+            }
+
+            playFootstep(isSprint = false, isLanding = false) {
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    const baseFreq = isLanding ? 135 : (isSprint ? 110 : 88);
+                    osc.frequency.setValueAtTime(baseFreq + Math.random() * 14, now);
+                    osc.frequency.exponentialRampToValueAtTime(34, now + 0.065);
+                    const vol = isLanding ? 0.2 : (isSprint ? 0.12 : 0.075);
+                    gain.gain.setValueAtTime(vol, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                    osc.connect(gain);
+                    gain.connect(this.masterGain);
+                    osc.start(now);
+                    osc.stop(now + 0.075);
+                } catch (e) {}
+            }
+
+            playFlashlightClick() {
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(2100, now);
+                    osc.frequency.exponentialRampToValueAtTime(850, now + 0.025);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+                    osc.connect(gain);
+                    gain.connect(this.masterGain);
+                    osc.start(now);
+                    osc.stop(now + 0.035);
+                } catch (e) {}
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 2. ПРОЦЕДУРНЫЕ РЕАЛИСТИЧНЫЕ PBR-ТЕКСТУРЫ BLACK MESA / CITY 17
+         * ============================================================================
+         */
+        function createBlackMesaWallTexture() {
+            const size = 512;
+            const canvas = document.createElement('canvas');
+            const bumpCanvas = document.createElement('canvas');
+            canvas.width = bumpCanvas.width = size;
+            canvas.height = bumpCanvas.height = size;
+
+            const ctx = canvas.getContext('2d');
+            const bCtx = bumpCanvas.getContext('2d');
+
+            ctx.fillStyle = '#8b949e';
+            ctx.fillRect(0, 0, size, size);
+            bCtx.fillStyle = '#808080';
+            bCtx.fillRect(0, 0, size, size);
+
+            // Микрофактура бетона и стальной окраски + запечённый AO у пола и потолка
+            const aoGrad = ctx.createLinearGradient(0, 0, 0, size);
+            aoGrad.addColorStop(0, 'rgba(15, 20, 26, 0.35)');
+            aoGrad.addColorStop(0.12, 'rgba(15, 20, 26, 0)');
+            aoGrad.addColorStop(0.88, 'rgba(15, 20, 26, 0)');
+            aoGrad.addColorStop(1, 'rgba(15, 20, 26, 0.45)');
+            ctx.fillStyle = aoGrad;
+            ctx.fillRect(0, 0, size, size);
+
+            for (let i = 0; i < 5000; i++) {
+                const x = Math.random() * size;
+                const y = Math.random() * size;
+                const shade = Math.random() > 0.5 ? 255 : 0;
+                ctx.fillStyle = `rgba(${shade}, ${shade}, ${shade}, 0.03)`;
+                ctx.fillRect(x, y, 2, 2);
+                bCtx.fillStyle = `rgba(${shade}, ${shade}, ${shade}, 0.07)`;
+                bCtx.fillRect(x, y, 2, 2);
+            }
+
+            // Верхняя техническая переборка
+            ctx.fillStyle = '#5f6b77';
+            ctx.fillRect(0, 0, size, size * 0.2);
+
+            // Нижний защитный цоколь
+            ctx.fillStyle = '#434c56';
+            ctx.fillRect(0, size * 0.79, size, size * 0.21);
+
+            // Фирменная жёлто-чёрная полоса безопасности (Hazard Stripe)
+            const stripeY = size * 0.745;
+            const stripeH = 22;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, stripeY, size, stripeH);
+            ctx.clip();
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(0, stripeY, size, stripeH);
+            ctx.fillStyle = '#18181b';
+            for (let sx = -size; sx < size * 2; sx += 32) {
+                ctx.beginPath();
+                ctx.moveTo(sx, stripeY);
+                ctx.lineTo(sx + 16, stripeY);
+                ctx.lineTo(sx + 4, stripeY + stripeH);
+                ctx.lineTo(sx - 12, stripeY + stripeH);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // Швы металлических плит и болты
+            ctx.strokeStyle = '#313840';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(2, 2, size - 4, size - 4);
+            ctx.beginPath();
+            ctx.moveTo(size / 2, 0);
+            ctx.lineTo(size / 2, size * 0.745);
+            ctx.stroke();
+
+            bCtx.strokeStyle = '#202020';
+            bCtx.lineWidth = 5;
+            bCtx.strokeRect(2, 2, size - 4, size - 4);
+            bCtx.beginPath();
+            bCtx.moveTo(size / 2, 0);
+            bCtx.lineTo(size / 2, size * 0.745);
+            bCtx.stroke();
+
+            // Трафаретная маркировка сектора и символ Лямбда
+            ctx.fillStyle = 'rgba(255, 165, 0, 0.78)';
+            ctx.font = 'bold 24px monospace';
+            ctx.fillText('SECTOR-C', 28, size * 0.43);
+            ctx.font = 'bold 44px serif';
+            ctx.fillText('λ', size - 70, size * 0.45);
+
+            const map = new THREE.CanvasTexture(canvas);
+            const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+            map.anisotropy = bumpMap.anisotropy = 4;
+            return { map, bumpMap };
+        }
+
+        function createLabFloorTexture() {
+            const size = 512;
+            const canvas = document.createElement('canvas');
+            const roughCanvas = document.createElement('canvas');
+            canvas.width = roughCanvas.width = size;
+            canvas.height = roughCanvas.height = size;
+
+            const ctx = canvas.getContext('2d');
+            const rCtx = roughCanvas.getContext('2d');
+
+            ctx.fillStyle = '#68717a';
+            ctx.fillRect(0, 0, size, size);
+            rCtx.fillStyle = '#606060';
+            rCtx.fillRect(0, 0, size, size);
+
+            const step = size / 4;
+            for (let y = 0; y < 4; y++) {
+                for (let x = 0; x < 4; x++) {
+                    ctx.fillStyle = ((x + y) % 2 === 0) ? '#707a85' : '#646e78';
+                    ctx.fillRect(x * step + 2, y * step + 2, step - 4, step - 4);
+                }
+            }
+
+            ctx.strokeStyle = '#384047';
+            ctx.lineWidth = 3;
+            rCtx.strokeStyle = '#d8d8d8';
+            rCtx.lineWidth = 4;
+            for (let i = 0; i <= size; i += step) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, size); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(size, i); ctx.stroke();
+                rCtx.beginPath(); rCtx.moveTo(i, 0); rCtx.lineTo(i, size); rCtx.stroke();
+                rCtx.beginPath(); rCtx.moveTo(0, i); rCtx.lineTo(size, i); rCtx.stroke();
+            }
+
+            const map = new THREE.CanvasTexture(canvas);
+            const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+            [map, roughnessMap].forEach(t => {
+                t.wrapS = THREE.RepeatWrapping;
+                t.wrapT = THREE.RepeatWrapping;
+                t.anisotropy = 4;
+            });
+            return { map, roughnessMap };
+        }
+
+        function createCeilingGridTexture() {
+            const size = 256;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#4e5660';
+            ctx.fillRect(0, 0, size, size);
+
+            ctx.strokeStyle = '#2d3339';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(0, 0, size, size);
+
+            ctx.fillStyle = '#3b424a';
+            for (let i = 32; i < size; i += 64) {
+                ctx.fillRect(i, 0, 14, size);
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        function createBulletHoleTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+
+            const grad = ctx.createRadialGradient(64, 64, 3, 64, 64, 42);
+            grad.addColorStop(0, 'rgba(15, 18, 22, 1)');
+            grad.addColorStop(0.3, 'rgba(40, 45, 50, 0.9)');
+            grad.addColorStop(0.58, 'rgba(255, 175, 60, 0.45)');
+            grad.addColorStop(1, 'rgba(255, 175, 60, 0)');
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(64, 64, 42, 0, Math.PI * 2);
+            ctx.fill();
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * ============================================================================
+         * 3. ГЕНЕРАТОР ЛАБИРИНТА И БЕЗОПАСНЫХ ЗОН
+         * ============================================================================
+         */
+        function generateMaze(cols, rows) {
+            if (cols % 2 === 0) cols++;
+            if (rows % 2 === 0) rows++;
+            const grid = Array.from({ length: rows }, () => Array(cols).fill(1));
+
+            function carve(cx, cy) {
+                grid[cy][cx] = 0;
+                const dirs = [[0, -2], [2, 0], [0, 2], [-2, 0]].sort(() => Math.random() - 0.5);
+                for (const [dx, dy] of dirs) {
+                    const nx = cx + dx;
+                    const ny = cy + dy;
+                    if (nx > 0 && nx < cols - 1 && ny > 0 && ny < rows - 1 && grid[ny][nx] === 1) {
+                        grid[cy + dy / 2][cx + dx / 2] = 0;
+                        carve(nx, ny);
+                    }
+                }
+            }
+            carve(1, 1);
+
+            // Добавляем тактические обходные коридоры для флангования роботов
+            for (let i = 0; i < Math.floor((cols * rows) / 16); i++) {
+                const rx = 2 + Math.floor(Math.random() * (cols - 4));
+                const ry = 2 + Math.floor(Math.random() * (rows - 4));
+                if (grid[ry][rx] === 1) {
+                    const openV = (grid[ry - 1][rx] === 0 && grid[ry + 1][rx] === 0);
+                    const openH = (grid[ry][rx - 1] === 0 && grid[ry][rx + 1] === 0);
+                    if (openV || openH) grid[ry][rx] = 0;
+                }
+            }
+            return grid;
+        }
+
+        /**
+         * ============================================================================
+         * 4. КОНСТАНТЫ, СОСТОЯНИЕ ИГРЫ И ИГРОКА
+         * ============================================================================
+         */
+        const CELL_SIZE = 4.4;
+        const WALL_HEIGHT = 4.0;
+        const STAND_HEIGHT = 1.75;
+        const CROUCH_HEIGHT = 1.05;
+        const PLAYER_RADIUS = 0.56;
+        const MAG_CAPACITY = 30;
+
+        const SECTOR_CONFIGS = {
+            small:  { size: 15, robots: 5,  safeZones: 2 },
+            medium: { size: 19, robots: 8,  safeZones: 3 },
+            large:  { size: 23, robots: 12, safeZones: 3 }
+        };
+
+        let selectedSectorKey = 'medium';
+        let mazeSize = 19;
+        let mazeGrid = [];
+        let safeZoneCells = []; // [{ x, z }]
+        let mazeGroup, dynamicEntitiesGroup;
+
+        let scene, camera, renderer;
+        let qualityPreset = 'high';
+        let gameState = 'MAIN_MENU'; // 'MAIN_MENU' | 'PLAYING' | 'PAUSED' | 'GAME_OVER'
+        let isPointerLocked = false;
+        let roundElapsedTime = 0;
+
+        // Оружие и тактическая система Ready or Not / Bodycam
+        let weaponPivot, weaponSwayGroup, weaponRecoilGroup, muzzleLight, muzzleFlashMesh, laserBeamMesh, laserDotMesh;
+        let flashlight, isFlashlightOn = false;
+        let isAiming = false;
+        let isFiring = false;
+        let fireCooldown = 0;
+
+        // Свободное прицеливание (Free-Aim / Weapon Sway без тяжелой задержки)
+        let weaponSwayYaw = 0;
+        let weaponSwayPitch = 0;
+        let leanAngle = 0; // Текущий наклон Q / E
+
+        // Боезапас и перезарядка
+        let ammoInMag = MAG_CAPACITY;
+        let ammoReserve = 90;
+        let isReloading = false;
+        let reloadTimer = 0;
+        let recoilZ = 0;
+        let recoilPitch = 0;
+        let bobTimer = 0;
+        let stepTimer = 0;
+        let crosshairSpread = 0;
+
+        // Враждебные роботы и пикапы
+        let robots = [];
+        let totalRobotsCount = 0;
+        let destroyedRobotsCount = 0;
+        let pickups = [];
+
+        // Пулы объектов для 60 FPS
+        const MAX_DECALS = 90;
+        const decalPool = [];
+        let decalIndex = 0;
+
+        const MAX_TRACERS = 36;
+        const tracerPool = [];
+        let tracerIndex = 0;
+
+        const MAX_SHELLS = 24;
+        const shellPool = [];
+        let shellIndex = 0;
+
+        const MAX_SPARKS = 90;
+        const sparkPool = [];
+        let sparkIndex = 0;
+
+        // Характеристики игрока
+        const player = {
+            pos: new THREE.Vector3(),
+            vel: new THREE.Vector3(),
+            yaw: 0,
+            pitch: 0,
+            eyeHeight: STAND_HEIGHT,
+            isGrounded: true,
+            isCrouching: false,
+            sensitivity: 0.0020,
+            hp: 100,
+            maxHp: 100,
+            armor: 50,
+            maxArmor: 100,
+            timeSinceLastDamage: 99,
+            inSafeZone: false,
+            safeZoneHealTimer: 0
+        };
+
+        const keys = {
+            KeyW: false, KeyA: false, KeyS: false, KeyD: false,
+            KeyQ: false, KeyE: false,
+            ShiftLeft: false, ShiftRight: false,
+            Space: false,
+            KeyC: false, ControlLeft: false
+        };
+
+        const audio = new TacticalAudio();
+
+        // DOM элементы
+        const canvas = document.getElementById('gameCanvas');
+        const minimapCanvas = document.getElementById('minimapCanvas');
+        const minimapCtx = minimapCanvas.getContext('2d');
+
+        const mainMenuScreen = document.getElementById('mainMenuScreen');
+        const pauseMenuScreen = document.getElementById('pauseMenuScreen');
+        const endRoundScreen = document.getElementById('endRoundScreen');
+        const hevHud = document.getElementById('hevHud');
+        const crosshairContainer = document.getElementById('crosshairContainer');
+        const bodycamLensOverlay = document.getElementById('bodycamLensOverlay');
+        const damageOverlay = document.getElementById('damageOverlay');
+
+        const hpDisplay = document.getElementById('hpDisplay');
+        const healthBox = document.getElementById('healthBox');
+        const regenStatusText = document.getElementById('regenStatusText');
+        const armorDisplay = document.getElementById('armorDisplay');
+        const ammoMagDisplay = document.getElementById('ammoMagDisplay');
+        const ammoReserveDisplay = document.getElementById('ammoReserveDisplay');
+        const reloadIndicator = document.getElementById('reloadIndicator');
+        const flashlightBadge = document.getElementById('flashlightBadge');
+        const robotsLeftHud = document.getElementById('robotsLeftHud');
+        const robotsTotalHud = document.getElementById('robotsTotalHud');
+        const safeZoneBadge = document.getElementById('safeZoneBadge');
+        const pickupToast = document.getElementById('pickupToast');
+        const fpsCounter = document.getElementById('fpsCounter');
+        const recTimestamp = document.getElementById('recTimestamp');
+
+        const chTop = document.getElementById('chTop');
+        const chBottom = document.getElementById('chBottom');
+        const chLeft = document.getElementById('chLeft');
+        const chRight = document.getElementById('chRight');
+
+        let toastTimeout = null;
+        function showToast(text, colorClass = 'text-cyan-300') {
+            pickupToast.textContent = text;
+            pickupToast.className = `hev-box px-3 py-1 rounded text-[11px] font-mono ${colorClass} opacity-100 transition-opacity duration-200`;
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                pickupToast.classList.remove('opacity-100');
+                pickupToast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        /**
+         * ============================================================================
+         * 5. ИНИЦИАЛИЗАЦИЯ 3D-ДВИЖКА И ОСВЕЩЕНИЯ
+         * ============================================================================
+         */
+        function initEngine() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x28323c);
+            scene.fog = new THREE.FogExp2(0x28323c, 0.017);
+
+            camera = new THREE.PerspectiveCamera(85, window.innerWidth / window.innerHeight, 0.08, 95);
+            camera.rotation.order = 'YXZ';
+            scene.add(camera);
+
+            renderer = new THREE.WebGLRenderer({
+                canvas: canvas,
+                antialias: true,
+                powerPreference: 'high-performance'
+            });
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            renderer.shadowMap.enabled = false;
+
+            // Светлое промышленное освещение Black Mesa
+            const hemiLight = new THREE.HemisphereLight(0xdce8f5, 0x4b5563, 1.15);
+            scene.add(hemiLight);
+
+            const dirLight1 = new THREE.DirectionalLight(0xfff6e5, 0.65);
+            dirLight1.position.set(18, 32, 14);
+            scene.add(dirLight1);
+
+            const dirLight2 = new THREE.DirectionalLight(0xcce4ff, 0.45);
+            dirLight2.position.set(-18, 26, -20);
+            scene.add(dirLight2);
+
+            dynamicEntitiesGroup = new THREE.Group();
+            scene.add(dynamicEntitiesGroup);
+
+            buildTacticalCarbine();
+            initObjectPools();
+            applyQualityPreset('high');
+            setupEvents();
+        }
+
+        function applyQualityPreset(preset) {
+            qualityPreset = preset;
+            const dpr = window.devicePixelRatio || 1;
+            const descText = preset === 'low' ? 'Низкое (Максимум FPS)' : (preset === 'medium' ? 'Среднее (Баланс)' : 'Высокое (PBR + Блики)');
+            document.getElementById('mainQualityDesc').textContent = descText;
+
+            if (preset === 'low') {
+                renderer.setPixelRatio(Math.min(dpr, 1.0) * 0.85);
+            } else if (preset === 'medium') {
+                renderer.setPixelRatio(Math.min(dpr, 1.25));
+            } else {
+                renderer.setPixelRatio(Math.min(dpr, 1.75));
+            }
+
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            document.querySelectorAll('.quality-btn').forEach(btn => {
+                if (btn.dataset.quality === preset) {
+                    btn.className = 'quality-btn py-1.5 px-2 rounded text-xs font-bold border border-amber-500 bg-amber-500/20 text-amber-300 transition cursor-pointer';
+                } else {
+                    btn.className = 'quality-btn py-1.5 px-2 rounded text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer';
+                }
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 6. 3D-МОДЕЛЬ ТАКТИЧЕСКОГО ИМПУЛЬСНОГО КАРАБИНА С ЛЦУ (READY OR NOT / HL2)
+         * ============================================================================
+         */
+        function buildTacticalCarbine() {
+            weaponPivot = new THREE.Group();
+            weaponPivot.position.set(0.24, -0.22, -0.42);
+
+            weaponSwayGroup = new THREE.Group();
+            weaponPivot.add(weaponSwayGroup);
+
+            weaponRecoilGroup = new THREE.Group();
+            weaponSwayGroup.add(weaponRecoilGroup);
+
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2a313a, roughness: 0.35, metalness: 0.82 });
+            const polymerMat = new THREE.MeshStandardMaterial({ color: 0x15181d, roughness: 0.65, metalness: 0.2 });
+            const chromeMat = new THREE.MeshStandardMaterial({ color: 0x9aa5b1, roughness: 0.22, metalness: 0.92 });
+            const amberGlowMat = new THREE.MeshBasicMaterial({ color: 0xff9d00 });
+
+            // Ресивер и цевьё
+            const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.102, 0.36), bodyMat);
+            weaponRecoilGroup.add(receiver);
+
+            const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.074, 0.25), polymerMat);
+            handguard.position.set(0, 0.012, -0.26);
+            weaponRecoilGroup.add(handguard);
+
+            // Ствол
+            const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.19, 12), chromeMat);
+            barrel.rotation.x = Math.PI / 2;
+            barrel.position.set(0, 0.015, -0.44);
+            weaponRecoilGroup.add(barrel);
+
+            // Янтарный индикатор заряда на ствольной коробке
+            const coreBar = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.02, 0.16), amberGlowMat);
+            coreBar.position.set(0, 0.018, -0.05);
+            weaponRecoilGroup.add(coreBar);
+
+            // Рукоятка и тактическая ручка
+            const grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.072), polymerMat);
+            grip.position.set(0, -0.09, 0.04);
+            grip.rotation.x = 0.22;
+            weaponRecoilGroup.add(grip);
+
+            const foregrip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.09, 0.048), polymerMat);
+            foregrip.position.set(0, -0.065, -0.27);
+            weaponRecoilGroup.add(foregrip);
+
+            // Коллиматорный прицел EOTech / Combine
+            const opticFrame = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.046, 0.082), bodyMat);
+            opticFrame.position.set(0, 0.075, -0.04);
+            weaponRecoilGroup.add(opticFrame);
+
+            const opticReticle = new THREE.Mesh(
+                new THREE.RingGeometry(0.004, 0.006, 16),
+                new THREE.MeshBasicMaterial({ color: 0xffaa00 })
+            );
+            opticReticle.position.set(0, 0.078, -0.04);
+            weaponRecoilGroup.add(opticReticle);
+
+            // Боковой блок ЛЦУ (PEQ-15) с зелёным тактическим лазером
+            const peqBox = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.032, 0.085), polymerMat);
+            peqBox.position.set(0.042, 0.025, -0.28);
+            weaponRecoilGroup.add(peqBox);
+
+            const laserGeo = new THREE.CylinderGeometry(0.0022, 0.0022, 1, 6);
+            laserGeo.rotateX(Math.PI / 2);
+            laserGeo.translate(0, 0, -0.5);
+            const laserMat = new THREE.MeshBasicMaterial({
+                color: 0x22ff66,
+                transparent: true,
+                opacity: 0.48
+            });
+            laserBeamMesh = new THREE.Mesh(laserGeo, laserMat);
+            laserBeamMesh.position.set(0.042, 0.025, -0.32);
+            laserBeamMesh.visible = false;
+            weaponRecoilGroup.add(laserBeamMesh);
+
+            laserDotMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.018, 8, 8),
+                new THREE.MeshBasicMaterial({ color: 0x44ff88 })
+            );
+            laserDotMesh.visible = false;
+            scene.add(laserDotMesh);
+
+            // Дульная вспышка
+            const flashGeo = new THREE.ConeGeometry(0.07, 0.22, 8);
+            flashGeo.rotateX(-Math.PI / 2);
+            const flashMat = new THREE.MeshBasicMaterial({ color: 0xffb732, transparent: true, opacity: 0 });
+            muzzleFlashMesh = new THREE.Mesh(flashGeo, flashMat);
+            muzzleFlashMesh.position.set(0, 0.015, -0.58);
+            weaponRecoilGroup.add(muzzleFlashMesh);
+
+            muzzleLight = new THREE.PointLight(0xffaa33, 0, 10, 1.5);
+            muzzleLight.position.set(0, 0.04, -0.6);
+            weaponRecoilGroup.add(muzzleLight);
+
+            // Нагрудный тактический фонарик костюма HEV (F)
+            flashlight = new THREE.SpotLight(0xfff8e7, 2.7, 32, Math.PI / 4.4, 0.5, 1.2);
+            flashlight.position.set(0, 0, 0);
+            flashlight.target.position.set(0, 0, -10);
+            flashlight.visible = isFlashlightOn;
+            camera.add(flashlight);
+            camera.add(flashlight.target);
+
+            camera.add(weaponPivot);
+        }
+
+        /**
+         * ============================================================================
+         * 7. ПОСТРОЕНИЕ СЕКТОРА, БЕЗОПАСНЫХ ЗОН, РЕСУРСОВ И БОЕВЫХ РОБОТОВ
+         * ============================================================================
+         */
+        function buildNewOperationWorld() {
+            if (mazeGroup) scene.remove(mazeGroup);
+            while (dynamicEntitiesGroup.children.length > 0) {
+                dynamicEntitiesGroup.remove(dynamicEntitiesGroup.children[0]);
+            }
+            decalPool.forEach(d => d.visible = false);
+            tracerPool.forEach(t => t.mesh.visible = false);
+            shellPool.forEach(s => s.mesh.visible = false);
+            sparkPool.forEach(sp => sp.mesh.visible = false);
+
+            robots = [];
+            pickups = [];
+            safeZoneCells = [];
+
+            const cfg = SECTOR_CONFIGS[selectedSectorKey];
+            mazeSize = cfg.size;
+            mazeGrid = generateMaze(mazeSize, mazeSize);
+            mazeGroup = new THREE.Group();
+
+            const wallTex = createBlackMesaWallTexture();
+            const wallMat = new THREE.MeshStandardMaterial({
+                map: wallTex.map,
+                bumpMap: wallTex.bumpMap,
+                bumpScale: 0.025,
+                roughness: 0.65,
+                metalness: 0.25
+            });
+
+            const floorTex = createLabFloorTexture();
+            floorTex.map.repeat.set(mazeSize, mazeSize);
+            floorTex.roughnessMap.repeat.set(mazeSize, mazeSize);
+            const floorMat = new THREE.MeshStandardMaterial({
+                map: floorTex.map,
+                roughnessMap: floorTex.roughnessMap,
+                roughness: 0.55,
+                metalness: 0.2
+            });
+
+            const ceilingTex = createCeilingGridTexture();
+            ceilingTex.repeat.set(mazeSize, mazeSize);
+            const ceilingMat = new THREE.MeshStandardMaterial({ map: ceilingTex, roughness: 0.8 });
+
+            const totalSize = mazeSize * CELL_SIZE;
+
+            // Пол и потолок
+            const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(totalSize, totalSize), floorMat);
+            floorMesh.rotation.x = -Math.PI / 2;
+            floorMesh.position.set(totalSize / 2, 0, totalSize / 2);
+            mazeGroup.add(floorMesh);
+
+            const ceilingMesh = new THREE.Mesh(new THREE.PlaneGeometry(totalSize, totalSize), ceilingMat);
+            ceilingMesh.rotation.x = Math.PI / 2;
+            ceilingMesh.position.set(totalSize / 2, WALL_HEIGHT, totalSize / 2);
+            mazeGroup.add(ceilingMesh);
+
+            let wallCount = 0;
+            const openCells = [];
+            for (let z = 0; z < mazeSize; z++) {
+                for (let x = 0; x < mazeSize; x++) {
+                    if (mazeGrid[z][x] === 1) wallCount++;
+                    else openCells.push({ x, z });
+                }
+            }
+
+            // Стены (1 draw call)
+            const wallGeo = new THREE.BoxGeometry(CELL_SIZE, WALL_HEIGHT, CELL_SIZE);
+            const wallInstanced = new THREE.InstancedMesh(wallGeo, wallMat, wallCount);
+            const dummy = new THREE.Object3D();
+            let idx = 0;
+            for (let z = 0; z < mazeSize; z++) {
+                for (let x = 0; x < mazeSize; x++) {
+                    if (mazeGrid[z][x] === 1) {
+                        dummy.position.set((x + 0.5) * CELL_SIZE, WALL_HEIGHT / 2, (z + 0.5) * CELL_SIZE);
+                        dummy.updateMatrix();
+                        wallInstanced.setMatrixAt(idx++, dummy.matrix);
+                    }
+                }
+            }
+            wallInstanced.instanceMatrix.needsUpdate = true;
+            mazeGroup.add(wallInstanced);
+
+            // Потолочные люминесцентные лампы
+            const lampCells = openCells.filter((_, i) => i % 4 === 1);
+            if (lampCells.length > 0) {
+                const lampGeo = new THREE.BoxGeometry(1.4, 0.08, 0.45);
+                const lampMat = new THREE.MeshBasicMaterial({ color: 0xf4f9ff });
+                const lampInstanced = new THREE.InstancedMesh(lampGeo, lampMat, lampCells.length);
+                lampCells.forEach((cell, i) => {
+                    dummy.position.set((cell.x + 0.5) * CELL_SIZE, WALL_HEIGHT - 0.04, (cell.z + 0.5) * CELL_SIZE);
+                    dummy.updateMatrix();
+                    lampInstanced.setMatrixAt(i, dummy.matrix);
+                });
+                lampInstanced.instanceMatrix.needsUpdate = true;
+                mazeGroup.add(lampInstanced);
+            }
+
+            // Индустриальные трубы под потолком
+            const pipeCells = openCells.filter((_, i) => i % 9 === 3);
+            if (pipeCells.length > 0) {
+                const pipeGeo = new THREE.CylinderGeometry(0.08, 0.08, CELL_SIZE, 8);
+                pipeGeo.rotateZ(Math.PI / 2);
+                const pipeMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4, metalness: 0.6 });
+                const pipeInstanced = new THREE.InstancedMesh(pipeGeo, pipeMat, pipeCells.length);
+                pipeCells.forEach((cell, i) => {
+                    dummy.position.set((cell.x + 0.5) * CELL_SIZE, WALL_HEIGHT - 0.25, (cell.z + 0.5) * CELL_SIZE);
+                    dummy.updateMatrix();
+                    pipeInstanced.setMatrixAt(i, dummy.matrix);
+                });
+                pipeInstanced.instanceMatrix.needsUpdate = true;
+                mazeGroup.add(pipeInstanced);
+            }
+
+            scene.add(mazeGroup);
+
+            // Стартовая позиция игрока (1, 1) — также является первой безопасной зоной
+            player.pos.set(1.5 * CELL_SIZE, STAND_HEIGHT, 1.5 * CELL_SIZE);
+            player.vel.set(0, 0, 0);
+            player.pitch = 0;
+            player.yaw = (mazeGrid[1][2] === 0) ? -Math.PI / 2 : Math.PI;
+            player.hp = 100;
+            player.armor = 50;
+            player.timeSinceLastDamage = 99;
+            ammoInMag = MAG_CAPACITY;
+            ammoReserve = 90;
+            isReloading = false;
+            roundElapsedTime = 0;
+
+            // 1. Генерация БЕЗОПАСНЫХ ЗОН (Safe Zones)
+            const candidateSafeCells = openCells.filter(c => !(c.x === 1 && c.z === 1) && (c.x + c.z) > 6);
+            candidateSafeCells.sort(() => Math.random() - 0.5);
+
+            // Первая безопасная зона прямо на старте (1,1), остальные в глубине сектора
+            createSafeZoneVisuals(1, 1);
+            for (let i = 0; i < cfg.safeZones - 1 && i < candidateSafeCells.length; i++) {
+                const sc = candidateSafeCells[i];
+                createSafeZoneVisuals(sc.x, sc.z);
+            }
+
+            // 2. Генерация ПАТРОНОВ, АПТЕЧЕК И БАТАРЕЙ КОСТЮМА
+            const resourceCandidates = openCells.filter(c => !isCellSafeZone(c.x, c.z));
+            resourceCandidates.sort(() => Math.random() - 0.5);
+
+            const totalPickups = Math.floor(openCells.length * 0.14);
+            for (let i = 0; i < totalPickups && i < resourceCandidates.length; i++) {
+                const cell = resourceCandidates[i];
+                const roll = Math.random();
+                const type = roll < 0.45 ? 'ammo' : (roll < 0.8 ? 'medkit' : 'battery');
+                spawnPickup(type, (cell.x + 0.5) * CELL_SIZE, (cell.z + 0.5) * CELL_SIZE);
+            }
+
+            // 3. Генерация ПАТРУЛЬНЫХ БОЕВЫХ РОБОТОВ (вдали от старта и безопасных зон)
+            const robotCandidates = openCells.filter(c => !isCellSafeZone(c.x, c.z) && (c.x + c.z) >= 7);
+            robotCandidates.sort(() => Math.random() - 0.5);
+
+            totalRobotsCount = Math.min(cfg.robots, robotCandidates.length);
+            destroyedRobotsCount = 0;
+            for (let i = 0; i < totalRobotsCount; i++) {
+                const rc = robotCandidates[i];
+                spawnCombatRobot((rc.x + 0.5) * CELL_SIZE, (rc.z + 0.5) * CELL_SIZE);
+            }
+
+            updateHudCounters();
+        }
+
+        function isCellSafeZone(cx, cz) {
+            return safeZoneCells.some(s => s.x === cx && s.z === cz);
+        }
+
+        function createSafeZoneVisuals(cx, cz) {
+            safeZoneCells.push({ x: cx, z: cz });
+            const worldX = (cx + 0.5) * CELL_SIZE;
+            const worldZ = (cz + 0.5) * CELL_SIZE;
+
+            // Светящаяся зелёная разметка периметра безопасной зоны на полу
+            const padGeo = new THREE.PlaneGeometry(CELL_SIZE * 0.88, CELL_SIZE * 0.88);
+            const padMat = new THREE.MeshBasicMaterial({
+                color: 0x10b981,
+                transparent: true,
+                opacity: 0.24,
+                side: THREE.DoubleSide
+            });
+            const pad = new THREE.Mesh(padGeo, padMat);
+            pad.rotation.x = -Math.PI / 2;
+            pad.position.set(worldX, 0.015, worldZ);
+            dynamicEntitiesGroup.add(pad);
+
+            // Угловые световые маячки безопасной зоны
+            const beaconGeo = new THREE.CylinderGeometry(0.06, 0.08, 0.45, 8);
+            const beaconMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+            const offset = CELL_SIZE * 0.38;
+            [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([ox, oz]) => {
+                const b = new THREE.Mesh(beaconGeo, beaconMat);
+                b.position.set(worldX + ox * offset, 0.225, worldZ + oz * offset);
+                dynamicEntitiesGroup.add(b);
+            });
+
+            // Мягкий бирюзовый свет безопасности
+            const safeLight = new THREE.PointLight(0x10b981, 1.35, CELL_SIZE * 1.8);
+            safeLight.position.set(worldX, 2.4, worldZ);
+            dynamicEntitiesGroup.add(safeLight);
+        }
+
+        /**
+         * ============================================================================
+         * 8. ПИКАПЫ (АПТЕЧКИ, ПАТРОНЫ, ЭНЕРГОЯЧЕЙКИ HEV)
+         * ============================================================================
+         */
+        function spawnPickup(type, x, z) {
+            const group = new THREE.Group();
+            group.position.set(x, 0.55, z);
+
+            if (type === 'medkit') {
+                // Фирменная белая аптечка с красным крестом
+                const box = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.42, 0.28, 0.32),
+                    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35 })
+                );
+                const crossH = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.22, 0.07, 0.34),
+                    new THREE.MeshBasicMaterial({ color: 0xef4444 })
+                );
+                const crossV = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.07, 0.2, 0.34),
+                    new THREE.MeshBasicMaterial({ color: 0xef4444 })
+                );
+                group.add(box, crossH, crossV);
+            } else if (type === 'ammo') {
+                // Тактический ящик с боеприпасами
+                const box = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.4, 0.26, 0.28),
+                    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.7 })
+                );
+                const stripe = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.41, 0.06, 0.29),
+                    new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+                );
+                group.add(box, stripe);
+            } else {
+                // Энергоячейка костюма HEV
+                const cyl = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.14, 0.14, 0.36, 12),
+                    new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 })
+                );
+                const core = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.148, 0.148, 0.16, 12),
+                    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+                );
+                group.add(cyl, core);
+            }
+
+            dynamicEntitiesGroup.add(group);
+            pickups.push({ type, mesh: group, baseY: 0.55, phase: Math.random() * Math.PI * 2, active: true });
+        }
+
+        /**
+         * ============================================================================
+         * 9. БОЕВЫЕ ПАТРУЛЬНЫЕ РОБОТЫ (COMBINE SECURITY DRONE)
+         * ============================================================================
+         */
+        function spawnCombatRobot(x, z) {
+            const group = new THREE.Group();
+            group.position.set(x, 1.55, z);
+
+            const armorMat = new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.35, metalness: 0.85 });
+            const trimMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.75 });
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
+
+            // Бронированный сферический корпус сканера-дрона
+            const hull = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), armorMat);
+            hull.scale.set(1.0, 0.85, 1.15);
+            group.add(hull);
+
+            // Боковые турбины / стабилизаторы
+            const wingGeo = new THREE.BoxGeometry(0.95, 0.12, 0.28);
+            const wings = new THREE.Mesh(wingGeo, trimMat);
+            group.add(wings);
+
+            // Красный оптический сенсор (глаз робота)
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), eyeMat);
+            eye.position.set(0, 0.04, 0.42);
+            group.add(eye);
+
+            // Подствольный импульсный излучатель
+            const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.42, 8), trimMat);
+            gun.rotation.x = Math.PI / 2;
+            gun.position.set(0, -0.24, 0.35);
+            group.add(gun);
+
+            // Красный лазерный луч наведения робота
+            const laserGeo = new THREE.CylinderGeometry(0.006, 0.006, 1, 6);
+            laserGeo.rotateX(Math.PI / 2);
+            laserGeo.translate(0, 0, 0.5);
+            const laserMat = new THREE.MeshBasicMaterial({ color: 0xff2222, transparent: true, opacity: 0.4 });
+            const laserBeam = new THREE.Mesh(laserGeo, laserMat);
+            laserBeam.position.set(0, 0.04, 0.44);
+            laserBeam.visible = false;
+            group.add(laserBeam);
+
+            dynamicEntitiesGroup.add(group);
+
+            robots.push({
+                mesh: group,
+                eyeMesh: eye,
+                laserBeam: laserBeam,
+                hp: 100,
+                alive: true,
+                state: 'PATROL', // 'PATROL' | 'COMBAT'
+                targetCell: pickNeighborOpenCell(Math.floor(x / CELL_SIZE), Math.floor(z / CELL_SIZE)),
+                fireCooldown: 0.8 + Math.random() * 0.6,
+                burstLeft: 0,
+                alertCooldown: 0,
+                hoverPhase: Math.random() * Math.PI * 2,
+                hitFlashTimer: 0
+            });
+        }
+
+        function pickNeighborOpenCell(cx, cz) {
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort(() => Math.random() - 0.5);
+            for (const [dx, dz] of dirs) {
+                const nx = cx + dx;
+                const nz = cz + dz;
+                if (nx > 0 && nx < mazeSize - 1 && nz > 0 && nz < mazeSize - 1) {
+                    if (mazeGrid[nz][nx] === 0 && !isCellSafeZone(nx, nz)) {
+                        return { x: (nx + 0.5) * CELL_SIZE, z: (nz + 0.5) * CELL_SIZE };
+                    }
+                }
+            }
+            return { x: (cx + 0.5) * CELL_SIZE, z: (cz + 0.5) * CELL_SIZE };
+        }
+
+        /**
+         * ============================================================================
+         * 10. ПУЛЫ ОБЪЕКТОВ (СЛЕДЫ ПУЛЬ, ТРАССЕРЫ, ГИЛЬЗЫ, ИСКРЫ)
+         * ============================================================================
+         */
+        function initObjectPools() {
+            const decalTex = createBulletHoleTexture();
+            const decalGeo = new THREE.PlaneGeometry(0.22, 0.22);
+            const decalMat = new THREE.MeshBasicMaterial({
+                map: decalTex,
+                transparent: true,
+                depthWrite: false,
+                polygonOffset: true,
+                polygonOffsetFactor: -4
+            });
+            for (let i = 0; i < MAX_DECALS; i++) {
+                const mesh = new THREE.Mesh(decalGeo, decalMat);
+                mesh.visible = false;
+                scene.add(mesh);
+                decalPool.push(mesh);
+            }
+
+            const tracerGeo = new THREE.CylinderGeometry(0.01, 0.01, 1, 6);
+            tracerGeo.rotateX(Math.PI / 2);
+            for (let i = 0; i < MAX_TRACERS; i++) {
+                const mesh = new THREE.Mesh(
+                    tracerGeo,
+                    new THREE.MeshBasicMaterial({ color: 0xffb732, transparent: true, opacity: 0.9 })
+                );
+                mesh.visible = false;
+                scene.add(mesh);
+                tracerPool.push({ mesh, life: 0 });
+            }
+
+            const shellGeo = new THREE.CylinderGeometry(0.005, 0.005, 0.025, 6);
+            const shellMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.85 });
+            for (let i = 0; i < MAX_SHELLS; i++) {
+                const mesh = new THREE.Mesh(shellGeo, shellMat);
+                mesh.visible = false;
+                scene.add(mesh);
+                shellPool.push({ mesh, vel: new THREE.Vector3(), rotVel: new THREE.Vector3(), life: 0, bounced: false });
+            }
+
+            const sparkGeo = new THREE.BoxGeometry(0.032, 0.032, 0.032);
+            for (let i = 0; i < MAX_SPARKS; i++) {
+                const mesh = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: 0xffcc44 }));
+                mesh.visible = false;
+                scene.add(mesh);
+                sparkPool.push({ mesh, vel: new THREE.Vector3(), life: 0 });
+            }
+        }
+
+        function spawnTracer(startPos, endPos, colorHex = 0xffb732) {
+            const tr = tracerPool[tracerIndex];
+            tracerIndex = (tracerIndex + 1) % MAX_TRACERS;
+            const dist = startPos.distanceTo(endPos);
+            tr.mesh.visible = true;
+            tr.mesh.position.copy(startPos).lerp(endPos, 0.5);
+            tr.mesh.scale.set(1, 1, dist);
+            tr.mesh.lookAt(endPos);
+            tr.mesh.material.color.setHex(colorHex);
+            tr.mesh.material.opacity = 0.9;
+            tr.life = 0.09;
+        }
+
+        function spawnSparks(pos, normal, count = 6, colorHex = 0xffcc44) {
+            for (let i = 0; i < count; i++) {
+                const sp = sparkPool[sparkIndex];
+                sparkIndex = (sparkIndex + 1) % MAX_SPARKS;
+                sp.mesh.visible = true;
+                sp.mesh.material.color.setHex(colorHex);
+                sp.mesh.position.copy(pos).addScaledVector(normal, 0.03);
+                sp.vel.copy(normal).multiplyScalar(2.2 + Math.random() * 3.5);
+                sp.vel.x += (Math.random() - 0.5) * 4.2;
+                sp.vel.y += (Math.random() - 0.5) * 4.2 + 1.2;
+                sp.vel.z += (Math.random() - 0.5) * 4.2;
+                sp.life = 0.25 + Math.random() * 0.2;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 11. БЫСТРЫЙ 2D-DDA РЕЙКАСТИНГ ПО СЕТКЕ СТЕН (ДЛЯ ПУЛЬ И ЗРЕНИЯ РОБОТОВ)
+         * ============================================================================
+         */
+        function raycastMaze(origin, dir, maxDist = 55) {
+            let tPlane = Infinity;
+            const planeNormal = new THREE.Vector3();
+
+            if (dir.y < -0.0001) {
+                const tFloor = -origin.y / dir.y;
+                if (tFloor > 0 && tFloor < tPlane) {
+                    tPlane = tFloor;
+                    planeNormal.set(0, 1, 0);
+                }
+            } else if (dir.y > 0.0001) {
+                const tCeil = (WALL_HEIGHT - origin.y) / dir.y;
+                if (tCeil > 0 && tCeil < tPlane) {
+                    tPlane = tCeil;
+                    planeNormal.set(0, -1, 0);
+                }
+            }
+
+            const horizLen = Math.hypot(dir.x, dir.z);
+            let tWall = Infinity;
+            const wallNormal = new THREE.Vector3();
+
+            if (horizLen > 0.00001) {
+                const dx = dir.x / horizLen;
+                const dz = dir.z / horizLen;
+
+                let mapX = Math.floor(origin.x / CELL_SIZE);
+                let mapZ = Math.floor(origin.z / CELL_SIZE);
+
+                const deltaDistX = Math.abs(1 / dx);
+                const deltaDistZ = Math.abs(1 / dz);
+
+                let stepX, sideDistX;
+                if (dx < 0) {
+                    stepX = -1;
+                    sideDistX = (origin.x / CELL_SIZE - mapX) * deltaDistX;
+                } else {
+                    stepX = 1;
+                    sideDistX = (mapX + 1.0 - origin.x / CELL_SIZE) * deltaDistX;
+                }
+
+                let stepZ, sideDistZ;
+                if (dz < 0) {
+                    stepZ = -1;
+                    sideDistZ = (origin.z / CELL_SIZE - mapZ) * deltaDistZ;
+                } else {
+                    stepZ = 1;
+                    sideDistZ = (mapZ + 1.0 - origin.z / CELL_SIZE) * deltaDistZ;
+                }
+
+                let side = 0;
+                let steps = 0;
+                while (steps < 50) {
+                    steps++;
+                    if (sideDistX < sideDistZ) {
+                        sideDistX += deltaDistX;
+                        mapX += stepX;
+                        side = 0;
+                    } else {
+                        sideDistZ += deltaDistZ;
+                        mapZ += stepZ;
+                        side = 1;
+                    }
+
+                    if (mapX < 0 || mapX >= mazeSize || mapZ < 0 || mapZ >= mazeSize || mazeGrid[mapZ][mapX] === 1) {
+                        const perpDist = (side === 0)
+                            ? (sideDistX - deltaDistX) * CELL_SIZE
+                            : (sideDistZ - deltaDistZ) * CELL_SIZE;
+                        tWall = perpDist / horizLen;
+                        if (side === 0) wallNormal.set(-stepX, 0, 0);
+                        else wallNormal.set(0, 0, -stepZ);
+                        break;
+                    }
+                }
+            }
+
+            const finalDist = Math.min(tWall, tPlane, maxDist);
+            if (finalDist >= maxDist) return null;
+
+            return {
+                point: origin.clone().addScaledVector(dir, finalDist),
+                normal: (tWall < tPlane) ? wallNormal : planeNormal,
+                distance: finalDist
+            };
+        }
+
+        // Проверка попадания луча игрока в сферический хитбокс робота
+        function raycastRobots(origin, dir, maxDist) {
+            let bestRobot = null;
+            let bestDist = maxDist;
+            const hitRadius = 0.56;
+
+            for (const bot of robots) {
+                if (!bot.alive) continue;
+                const toBot = new THREE.Vector3().subVectors(bot.mesh.position, origin);
+                const proj = toBot.dot(dir);
+                if (proj < 0 || proj > bestDist) continue;
+                const perpSq = toBot.lengthSq() - proj * proj;
+                if (perpSq <= hitRadius * hitRadius) {
+                    const hitDist = proj - Math.sqrt(hitRadius * hitRadius - perpSq);
+                    if (hitDist < bestDist) {
+                        bestDist = hitDist;
+                        bestRobot = bot;
+                    }
+                }
+            }
+            return bestRobot ? { robot: bestRobot, distance: bestDist } : null;
+        }
+
+        /**
+         * ============================================================================
+         * 12. СТРЕЛЬБА, ПЕРЕЗАРЯДКА И УРОН ИГРОКУ
+         * ============================================================================
+         */
+        function startReload() {
+            if (isReloading || ammoInMag === MAG_CAPACITY || ammoReserve <= 0) return;
+            isReloading = true;
+            reloadTimer = 0.95;
+            reloadIndicator.classList.remove('hidden');
+            audio.playReload();
+        }
+
+        function firePlayerWeapon() {
+            if (gameState !== 'PLAYING' || !isPointerLocked || isReloading) return;
+
+            if (ammoInMag <= 0) {
+                if (ammoReserve > 0) {
+                    startReload();
+                } else {
+                    showToast('НЕТ ПАТРОНОВ! ИЩИТЕ БОЕПРИПАСЫ', 'text-red-400');
+                }
+                return;
+            }
+
+            ammoInMag--;
+            updateHudCounters();
+            if (ammoInMag === 0 && ammoReserve > 0) {
+                setTimeout(() => startReload(), 120);
+            }
+
+            audio.playPlayerShot();
+
+            // Тактическая отдача Ready or Not
+            recoilZ = 0.055;
+            recoilPitch = 0.032;
+            player.pitch = Math.min(Math.PI / 2 - 0.05, player.pitch + 0.0085);
+            crosshairSpread = Math.min(14, crosshairSpread + 4.5);
+
+            muzzleLight.intensity = 4.5;
+            muzzleFlashMesh.material.opacity = 0.9;
+            muzzleFlashMesh.rotation.z = Math.random() * Math.PI * 2;
+            muzzleFlashMesh.scale.setScalar(0.8 + Math.random() * 0.4);
+
+            // Выброс гильзы
+            const shell = shellPool[shellIndex];
+            shellIndex = (shellIndex + 1) % MAX_SHELLS;
+            const gunWorldPos = new THREE.Vector3();
+            weaponRecoilGroup.getWorldPosition(gunWorldPos);
+            shell.mesh.visible = true;
+            shell.mesh.position.copy(gunWorldPos);
+
+            const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+            const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+            shell.vel.copy(right).multiplyScalar(1.8 + Math.random() * 0.6).addScaledVector(up, 1.3);
+            shell.rotVel.set(Math.random() * 20, Math.random() * 20, Math.random() * 20);
+            shell.life = 1.8;
+            shell.bounced = false;
+
+            // Точный выстрел по направлению камеры
+            const camDir = new THREE.Vector3();
+            camera.getWorldDirection(camDir);
+
+            const wallHit = raycastMaze(camera.position, camDir);
+            const maxDist = wallHit ? wallHit.distance : 55;
+            const botHit = raycastRobots(camera.position, camDir, maxDist);
+
+            const muzzleWorld = new THREE.Vector3();
+            muzzleFlashMesh.getWorldPosition(muzzleWorld);
+
+            if (botHit) {
+                const hitPoint = camera.position.clone().addScaledVector(camDir, botHit.distance);
+                spawnTracer(muzzleWorld, hitPoint, 0xffb732);
+                spawnSparks(hitPoint, camDir.clone().negate(), 10, 0xff5522);
+                damageRobot(botHit.robot, 34); // 3 попадания для уничтожения дрона
+            } else if (wallHit) {
+                spawnTracer(muzzleWorld, wallHit.point, 0xffb732);
+                const decal = decalPool[decalIndex];
+                decalIndex = (decalIndex + 1) % MAX_DECALS;
+                decal.visible = true;
+                decal.position.copy(wallHit.point).addScaledVector(wallHit.normal, 0.01);
+                decal.lookAt(wallHit.point.clone().add(wallHit.normal));
+                decal.rotation.z = Math.random() * Math.PI * 2;
+                spawnSparks(wallHit.point, wallHit.normal, 6, 0xffcc44);
+            } else {
+                const farPt = camera.position.clone().addScaledVector(camDir, 45);
+                spawnTracer(muzzleWorld, farPt, 0xffb732);
+            }
+        }
+
+        function damageRobot(bot, amount) {
+            if (!bot.alive) return;
+            bot.hp -= amount;
+            bot.hitFlashTimer = 0.12;
+            bot.state = 'COMBAT';
+
+            if (bot.hp <= 0) {
+                bot.alive = false;
+                bot.mesh.visible = false;
+                destroyedRobotsCount++;
+                audio.playRobotExplosion();
+                spawnSparks(bot.mesh.position, new THREE.Vector3(0, 1, 0), 22, 0xff7722);
+
+                // Выпадение трофея (патроны или батарея костюма) на месте уничтоженного робота
+                const dropType = Math.random() < 0.65 ? 'ammo' : 'battery';
+                spawnPickup(dropType, bot.mesh.position.x, bot.mesh.position.z);
+
+                updateHudCounters();
+                showToast(`ДРОН УНИЧТОЖЕН (${destroyedRobotsCount}/${totalRobotsCount})`, 'text-amber-300');
+
+                if (destroyedRobotsCount >= totalRobotsCount) {
+                    setTimeout(() => endRound(true), 800);
+                }
+            }
+        }
+
+        function applyDamageToPlayer(amount) {
+            if (gameState !== 'PLAYING' || player.inSafeZone) return;
+
+            player.timeSinceLastDamage = 0;
+            audio.playDamageHit();
+
+            // Броня костюма HEV поглощает 60% урона
+            if (player.armor > 0) {
+                const armorAbsorb = Math.min(player.armor, Math.ceil(amount * 0.6));
+                player.armor -= armorAbsorb;
+                player.hp -= (amount - armorAbsorb);
+            } else {
+                player.hp -= amount;
+            }
+
+            player.hp = Math.max(0, Math.round(player.hp));
+            player.armor = Math.max(0, Math.round(player.armor));
+            updateHudCounters();
+
+            // Визуальная вспышка урона
+            damageOverlay.style.opacity = '0.85';
+            setTimeout(() => {
+                if (player.hp > 15) damageOverlay.style.opacity = '0';
+            }, 180);
+
+            if (player.hp <= 0) {
+                endRound(false);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 13. ИИ БОЕВЫХ РОБОТОВ (ПАТРУЛЬ, ПРОВЕРКА СТЕН DDA, ОГОНЬ ОЧЕРЕДЯМИ)
+         * ============================================================================
+         */
+        function updateRobots(dt) {
+            for (const bot of robots) {
+                if (!bot.alive) continue;
+
+                bot.hoverPhase += dt * 3.2;
+                bot.mesh.position.y = 1.55 + Math.sin(bot.hoverPhase) * 0.08;
+
+                if (bot.hitFlashTimer > 0) {
+                    bot.hitFlashTimer -= dt;
+                    bot.eyeMesh.material.color.setHex(0xffffff);
+                } else {
+                    bot.eyeMesh.material.color.setHex(bot.state === 'COMBAT' ? 0xff1111 : 0xff7700);
+                }
+
+                // Проверка прямой видимости игрока (если игрок НЕ в безопасной зоне)
+                const toPlayer = new THREE.Vector3().subVectors(camera.position, bot.mesh.position);
+                const distToPlayer = toPlayer.length();
+                let canSeePlayer = false;
+
+                if (!player.inSafeZone && distToPlayer < 26) {
+                    const dirToPlayer = toPlayer.clone().normalize();
+                    const wallCheck = raycastMaze(bot.mesh.position, dirToPlayer, distToPlayer);
+                    if (!wallCheck) {
+                        canSeePlayer = true;
+                    }
+                }
+
+                if (canSeePlayer) {
+                    if (bot.state !== 'COMBAT') {
+                        bot.state = 'COMBAT';
+                        audio.playRobotAlert();
+                    }
+
+                    // Плавный поворот робота к игроку
+                    const targetYaw = Math.atan2(toPlayer.x, toPlayer.z);
+                    bot.mesh.rotation.y = targetYaw;
+
+                    // Красный лазерный луч прицеливания
+                    bot.laserBeam.visible = true;
+                    bot.laserBeam.scale.set(1, 1, Math.max(0.5, distToPlayer - 0.5));
+
+                    // Осторожное сближение, если игрок далеко
+                    if (distToPlayer > 7.5) {
+                        const moveStep = toPlayer.clone().setY(0).normalize().multiplyScalar(2.4 * dt);
+                        const nextPos = bot.mesh.position.clone().add(moveStep);
+                        const ncx = Math.floor(nextPos.x / CELL_SIZE);
+                        const ncz = Math.floor(nextPos.z / CELL_SIZE);
+                        if (mazeGrid[ncz] && mazeGrid[ncz][ncx] === 0 && !isCellSafeZone(ncx, ncz)) {
+                            bot.mesh.position.x = nextPos.x;
+                            bot.mesh.position.z = nextPos.z;
+                        }
+                    }
+
+                    // Стрельба очередями
+                    bot.fireCooldown -= dt;
+                    if (bot.fireCooldown <= 0) {
+                        audio.playRobotShot(distToPlayer);
+
+                        // Небольшой тактический разброс (позволяет укрываться за углами через Q/E)
+                        const spread = 0.085;
+                        const shotDir = toPlayer.clone().normalize();
+                        shotDir.x += (Math.random() - 0.5) * spread;
+                        shotDir.y += (Math.random() - 0.5) * spread;
+                        shotDir.z += (Math.random() - 0.5) * spread;
+                        shotDir.normalize();
+
+                        const muzzlePos = bot.mesh.position.clone().add(new THREE.Vector3(0, -0.22, 0));
+                        const wallHit = raycastMaze(muzzlePos, shotDir, distToPlayer + 2);
+
+                        // Проверка попадания в игрока с учётом его наклона (Q/E)
+                        const playerCenter = camera.position.clone().add(new THREE.Vector3(0, -0.35, 0));
+                        const closestPt = muzzlePos.clone().addScaledVector(shotDir, distToPlayer);
+                        const missDist = closestPt.distanceTo(playerCenter);
+
+                        if (!wallHit && missDist < 0.62) {
+                            spawnTracer(muzzlePos, playerCenter, 0xff3333);
+                            applyDamageToPlayer(12);
+                        } else {
+                            const endPt = wallHit ? wallHit.point : closestPt;
+                            spawnTracer(muzzlePos, endPt, 0xff3333);
+                            if (wallHit) spawnSparks(wallHit.point, wallHit.normal, 4, 0xff4444);
+                        }
+
+                        bot.burstLeft--;
+                        if (bot.burstLeft > 0) {
+                            bot.fireCooldown = 0.16;
+                        } else {
+                            bot.burstLeft = 3;
+                            bot.fireCooldown = 1.35 + Math.random() * 0.5;
+                        }
+                    }
+                } else {
+                    // Режим патрулирования коридоров
+                    bot.state = 'PATROL';
+                    bot.laserBeam.visible = false;
+
+                    const dx = bot.targetCell.x - bot.mesh.position.x;
+                    const dz = bot.targetCell.z - bot.mesh.position.z;
+                    const dist = Math.hypot(dx, dz);
+
+                    if (dist < 0.25) {
+                        const cx = Math.floor(bot.mesh.position.x / CELL_SIZE);
+                        const cz = Math.floor(bot.mesh.position.z / CELL_SIZE);
+                        bot.targetCell = pickNeighborOpenCell(cx, cz);
+                    } else {
+                        const speed = 2.1;
+                        bot.mesh.position.x += (dx / dist) * speed * dt;
+                        bot.mesh.position.z += (dz / dist) * speed * dt;
+                        bot.mesh.rotation.y = Math.atan2(dx, dz);
+                    }
+                }
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 14. ОБНОВЛЕНИЕ ИГРОКА, НАКЛОНОВ Q/E, БЕЗОПАСНЫХ ЗОН И РЕГЕНЕРАЦИИ ДО 15 HP
+         * ============================================================================
+         */
+        function resolveHorizontalCollisions(pos) {
+            const cellX = Math.floor(pos.x / CELL_SIZE);
+            const cellZ = Math.floor(pos.z / CELL_SIZE);
+
+            for (let z = cellZ - 1; z <= cellZ + 1; z++) {
+                for (let x = cellX - 1; x <= cellX + 1; x++) {
+                    if (z < 0 || z >= mazeSize || x < 0 || x >= mazeSize || mazeGrid[z][x] === 1) {
+                        const minX = x * CELL_SIZE;
+                        const maxX = (x + 1) * CELL_SIZE;
+                        const minZ = z * CELL_SIZE;
+                        const maxZ = (z + 1) * CELL_SIZE;
+
+                        const closestX = Math.max(minX, Math.min(pos.x, maxX));
+                        const closestZ = Math.max(minZ, Math.min(pos.z, maxZ));
+
+                        const dx = pos.x - closestX;
+                        const dz = pos.z - closestZ;
+                        const distSq = dx * dx + dz * dz;
+
+                        if (distSq < PLAYER_RADIUS * PLAYER_RADIUS) {
+                            const dist = Math.sqrt(distSq);
+                            if (dist > 0.0001) {
+                                const overlap = PLAYER_RADIUS - dist;
+                                pos.x += (dx / dist) * overlap;
+                                pos.z += (dz / dist) * overlap;
+                            } else {
+                                pos.x += PLAYER_RADIUS;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function updatePlayer(dt) {
+            if (gameState !== 'PLAYING' || !isPointerLocked) return;
+
+            roundElapsedTime += dt;
+            updateTimestampHud();
+
+            // Стрельба при удержании ЛКМ
+            if (fireCooldown > 0) fireCooldown -= dt;
+            if (isFiring && fireCooldown <= 0 && !isReloading) {
+                firePlayerWeapon();
+                fireCooldown = 0.105;
+            }
+
+            // Перезарядка
+            if (isReloading) {
+                reloadTimer -= dt;
+                if (reloadTimer <= 0) {
+                    isReloading = false;
+                    const needed = MAG_CAPACITY - ammoInMag;
+                    const taken = Math.min(needed, ammoReserve);
+                    ammoInMag += taken;
+                    ammoReserve -= taken;
+                    reloadIndicator.classList.add('hidden');
+                    updateHudCounters();
+                }
+            }
+
+            // Проверка нахождения в БЕЗОПАСНОЙ ЗОНЕ
+            const curCellX = Math.floor(player.pos.x / CELL_SIZE);
+            const curCellZ = Math.floor(player.pos.z / CELL_SIZE);
+            const nowInSafe = isCellSafeZone(curCellX, curCellZ);
+
+            if (nowInSafe !== player.inSafeZone) {
+                player.inSafeZone = nowInSafe;
+                if (nowInSafe) {
+                    safeZoneBadge.classList.remove('hidden');
+                    audio.playHevBlip(660, 990);
+                } else {
+                    safeZoneBadge.classList.add('hidden');
+                }
+            }
+
+            // Восстановление в безопасной зоне (медленное восстановление костюма и базового HP)
+            if (player.inSafeZone) {
+                player.safeZoneHealTimer += dt;
+                if (player.safeZoneHealTimer >= 0.6) {
+                    player.safeZoneHealTimer = 0;
+                    let changed = false;
+                    if (player.armor < 50) {
+                        player.armor = Math.min(50, player.armor + 2);
+                        changed = true;
+                    }
+                    if (player.hp < 35) {
+                        player.hp = Math.min(35, player.hp + 2);
+                        changed = true;
+                    }
+                    if (changed) updateHudCounters();
+                }
+            }
+
+            // РЕГЕНЕРАЦИЯ ЗДОРОВЬЯ ДО 15 HP (Аварийная система жизнеобеспечения HEV)
+            player.timeSinceLastDamage += dt;
+            if (player.hp > 0 && player.hp < 15) {
+                regenStatusText.classList.remove('hidden');
+                healthBox.classList.add('border-red-500');
+                damageOverlay.style.opacity = '0.32';
+
+                if (player.timeSinceLastDamage >= 2.2) {
+                    // Восстанавливаем до 15 HP со скоростью ~3.5 HP/сек
+                    player.hp = Math.min(15, player.hp + 3.5 * dt);
+                    hpDisplay.textContent = Math.floor(player.hp);
+                    if (Math.floor(player.hp) >= 15) {
+                        player.hp = 15;
+                        hpDisplay.textContent = '15';
+                        regenStatusText.classList.add('hidden');
+                        healthBox.classList.remove('border-red-500');
+                        damageOverlay.style.opacity = '0';
+                        audio.playHevBlip(880, 1180);
+                        showToast('ЖИЗНЕОБЕСПЕЧЕНИЕ HEV: ЗДОРОВЬЕ СТАБИЛИЗИРОВАНО (15 HP)', 'text-emerald-300');
+                    }
+                }
+            } else {
+                regenStatusText.classList.add('hidden');
+                healthBox.classList.remove('border-red-500');
+            }
+
+            // Приседание (C / Ctrl)
+            player.isCrouching = keys.KeyC || keys.ControlLeft;
+            const targetEyeH = player.isCrouching ? CROUCH_HEIGHT : STAND_HEIGHT;
+            player.eyeHeight = THREE.MathUtils.lerp(player.eyeHeight, targetEyeH, Math.min(1, dt * 14));
+
+            // Тактические наклоны Q / E (Ready or Not style)
+            let targetLean = 0;
+            if (keys.KeyQ) targetLean = 1;
+            if (keys.KeyE) targetLean = -1;
+            leanAngle = THREE.MathUtils.lerp(leanAngle, targetLean, Math.min(1, dt * 11));
+
+            // Передвижение
+            const isSprinting = (keys.ShiftLeft || keys.ShiftRight) && !player.isCrouching && !isAiming && targetLean === 0;
+            const moveSpeed = isSprinting ? 8.0 : (player.isCrouching ? 3.2 : (isAiming ? 4.0 : 5.6));
+
+            const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+            const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+
+            const wishDir = new THREE.Vector3();
+            if (keys.KeyW) wishDir.add(forward);
+            if (keys.KeyS) wishDir.sub(forward);
+            if (keys.KeyD) wishDir.add(right);
+            if (keys.KeyA) wishDir.sub(right);
+            if (wishDir.lengthSq() > 0) wishDir.normalize();
+
+            const accel = player.isGrounded ? 18.0 : 5.0;
+            player.vel.x = THREE.MathUtils.lerp(player.vel.x, wishDir.x * moveSpeed, Math.min(1, accel * dt));
+            player.vel.z = THREE.MathUtils.lerp(player.vel.z, wishDir.z * moveSpeed, Math.min(1, accel * dt));
+
+            if (keys.Space && player.isGrounded) {
+                player.vel.y = 6.2;
+                player.isGrounded = false;
+                audio.playFootstep(true, false);
+            }
+
+            if (!player.isGrounded) {
+                player.vel.y -= 18.5 * dt;
+            }
+
+            player.pos.x += player.vel.x * dt;
+            player.pos.z += player.vel.z * dt;
+            resolveHorizontalCollisions(player.pos);
+
+            player.pos.y += player.vel.y * dt;
+            if (player.pos.y <= player.eyeHeight) {
+                if (!player.isGrounded && player.vel.y < -2.0) {
+                    audio.playFootstep(false, true);
+                }
+                player.pos.y = player.eyeHeight;
+                player.vel.y = 0;
+                player.isGrounded = true;
+            } else {
+                player.isGrounded = false;
+            }
+
+            // Комфортное покачивание при шаге
+            const horizSpeed = Math.hypot(player.vel.x, player.vel.z);
+            let bobY = 0, bobX = 0;
+            if (horizSpeed > 0.3 && player.isGrounded) {
+                const freq = isSprinting ? 13.0 : 9.8;
+                bobTimer += dt * freq;
+                stepTimer += dt * freq;
+                bobY = Math.sin(bobTimer) * 0.024;
+                bobX = Math.cos(bobTimer * 0.5) * 0.02;
+
+                if (stepTimer >= Math.PI) {
+                    stepTimer -= Math.PI;
+                    audio.playFootstep(isSprinting, false);
+                }
+            } else {
+                bobTimer = 0;
+                stepTimer = Math.PI * 0.5;
+            }
+
+            // Смещение камеры при наклоне Q / E (позволяет выглядывать из-за угла!)
+            const leanSideOffset = -leanAngle * 0.42;
+            const leanDropOffset = Math.abs(leanAngle) * 0.08;
+            const camOffset = right.clone().multiplyScalar(leanSideOffset);
+
+            camera.position.set(
+                player.pos.x + camOffset.x,
+                player.pos.y + bobY - leanDropOffset,
+                player.pos.z + camOffset.z
+            );
+            camera.rotation.y = player.yaw;
+            camera.rotation.x = player.pitch;
+            camera.rotation.z = leanAngle * 0.14; // Чёткий тактический наклон без дезориентации
+
+            // Плавный зум при прицеливании (ПКМ)
+            const targetFov = isAiming ? 64 : (isSprinting ? 90 : 85);
+            if (Math.abs(camera.fov - targetFov) > 0.05) {
+                camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, Math.min(1, dt * 15));
+                camera.updateProjectionMatrix();
+            }
+
+            // Позиция оружия и быстрый возврат инерции (Ready or Not style)
+            const hipPos = new THREE.Vector3(0.24, -0.22, -0.42);
+            const adsPos = new THREE.Vector3(0.0, -0.115, -0.32);
+            weaponPivot.position.lerp(isAiming ? adsPos : hipPos, Math.min(1, dt * 16));
+            weaponPivot.position.x += bobX * (isAiming ? 0.1 : 0.42);
+            weaponPivot.position.y += bobY * (isAiming ? 0.1 : 0.42);
+
+            // Быстрый возврат weapon sway (без тяжелой задержки!)
+            weaponSwayYaw = THREE.MathUtils.lerp(weaponSwayYaw, 0, Math.min(1, dt * 18));
+            weaponSwayPitch = THREE.MathUtils.lerp(weaponSwayPitch, 0, Math.min(1, dt * 18));
+            weaponSwayGroup.rotation.y = weaponSwayYaw * (isAiming ? 0.35 : 1.0);
+            weaponSwayGroup.rotation.x = weaponSwayPitch * (isAiming ? 0.35 : 1.0);
+
+            // Наклон при перезарядке
+            const reloadTiltX = isReloading ? -0.42 : 0;
+            const reloadTiltZ = isReloading ? 0.38 : 0;
+            weaponPivot.rotation.x = THREE.MathUtils.lerp(weaponPivot.rotation.x, reloadTiltX, Math.min(1, dt * 12));
+            weaponPivot.rotation.z = THREE.MathUtils.lerp(weaponPivot.rotation.z, reloadTiltZ, Math.min(1, dt * 12));
+
+            recoilZ = THREE.MathUtils.lerp(recoilZ, 0, Math.min(1, dt * 20));
+            recoilPitch = THREE.MathUtils.lerp(recoilPitch, 0, Math.min(1, dt * 18));
+            weaponRecoilGroup.position.z = recoilZ;
+            weaponRecoilGroup.rotation.x = recoilPitch;
+
+            muzzleLight.intensity = THREE.MathUtils.lerp(muzzleLight.intensity, 0, Math.min(1, dt * 35));
+            muzzleFlashMesh.material.opacity = THREE.MathUtils.lerp(muzzleFlashMesh.material.opacity, 0, Math.min(1, dt * 38));
+
+            // Зелёный лазерный целеуказатель (ЛЦУ) при прицеливании ПКМ
+            if (isAiming && !isReloading) {
+                laserBeamMesh.visible = true;
+                const laserStart = new THREE.Vector3();
+                laserBeamMesh.getWorldPosition(laserStart);
+                const camDir = new THREE.Vector3();
+                camera.getWorldDirection(camDir);
+                const hit = raycastMaze(camera.position, camDir, 40);
+                const targetPt = hit ? hit.point : camera.position.clone().addScaledVector(camDir, 40);
+                const dist = laserStart.distanceTo(targetPt);
+                laserBeamMesh.scale.set(1, 1, dist);
+                laserBeamMesh.lookAt(targetPt);
+                laserDotMesh.visible = true;
+                laserDotMesh.position.copy(targetPt);
+            } else {
+                laserBeamMesh.visible = false;
+                laserDotMesh.visible = false;
+            }
+
+            // Динамический прицел
+            const moveSpread = (horizSpeed / 8.0) * 5.0;
+            crosshairSpread = THREE.MathUtils.lerp(crosshairSpread, moveSpread, Math.min(1, dt * 14));
+            const spreadPx = (isAiming ? 2 : 6) + crosshairSpread;
+            chTop.style.transform = `translateY(-${spreadPx}px)`;
+            chBottom.style.transform = `translateY(${spreadPx}px)`;
+            chLeft.style.transform = `translateX(-${spreadPx}px)`;
+            chRight.style.transform = `translateX(${spreadPx}px)`;
+            crosshairContainer.style.opacity = isAiming ? '0.35' : '1';
+        }
+
+        function updatePickups(dt) {
+            for (const item of pickups) {
+                if (!item.active) continue;
+                item.phase += dt * 2.5;
+                item.mesh.rotation.y += dt * 1.8;
+                item.mesh.position.y = item.baseY + Math.sin(item.phase) * 0.08;
+
+                const dist = Math.hypot(player.pos.x - item.mesh.position.x, player.pos.z - item.mesh.position.z);
+                if (dist < 1.15) {
+                    if (item.type === 'medkit' && player.hp < player.maxHp) {
+                        item.active = false;
+                        item.mesh.visible = false;
+                        player.hp = Math.min(player.maxHp, player.hp + 30);
+                        audio.playPickup('medkit');
+                        showToast('АПТЕЧКА: +30 ЗДОРОВЬЯ', 'text-emerald-400');
+                        updateHudCounters();
+                    } else if (item.type === 'ammo') {
+                        item.active = false;
+                        item.mesh.visible = false;
+                        ammoReserve += 45;
+                        audio.playPickup('ammo');
+                        showToast('БОЕПРИПАСЫ: +45 ПАТРОНОВ', 'text-amber-300');
+                        updateHudCounters();
+                    } else if (item.type === 'battery' && player.armor < player.maxArmor) {
+                        item.active = false;
+                        item.mesh.visible = false;
+                        player.armor = Math.min(player.maxArmor, player.armor + 35);
+                        audio.playPickup('battery');
+                        showToast('ЭНЕРГОЯЧЕЙКА HEV: +35 ЗАРЯДА КОСТЮМА', 'text-sky-400');
+                        updateHudCounters();
+                    }
+                }
+            }
+        }
+
+        function updatePools(dt) {
+            for (let i = 0; i < MAX_TRACERS; i++) {
+                const tr = tracerPool[i];
+                if (!tr.mesh.visible) continue;
+                tr.life -= dt;
+                if (tr.life <= 0) tr.mesh.visible = false;
+                else tr.mesh.material.opacity = tr.life * 10;
+            }
+
+            for (let i = 0; i < MAX_SHELLS; i++) {
+                const s = shellPool[i];
+                if (!s.mesh.visible) continue;
+                s.life -= dt;
+                if (s.life <= 0) {
+                    s.mesh.visible = false;
+                    continue;
+                }
+                s.vel.y -= 9.8 * dt;
+                s.mesh.position.addScaledVector(s.vel, dt);
+                s.mesh.rotation.x += s.rotVel.x * dt;
+                s.mesh.rotation.y += s.rotVel.y * dt;
+
+                if (s.mesh.position.y <= 0.015) {
+                    s.mesh.position.y = 0.015;
+                    s.vel.y = -s.vel.y * 0.4;
+                    s.vel.x *= 0.65;
+                    s.vel.z *= 0.65;
+                    if (!s.bounced) {
+                        s.bounced = true;
+                        audio.playShellClink();
+                    }
+                }
+            }
+
+            for (let i = 0; i < MAX_SPARKS; i++) {
+                const sp = sparkPool[i];
+                if (!sp.mesh.visible) continue;
+                sp.life -= dt;
+                if (sp.life <= 0) {
+                    sp.mesh.visible = false;
+                    continue;
+                }
+                sp.vel.y -= 11.0 * dt;
+                sp.mesh.position.addScaledVector(sp.vel, dt);
+                sp.mesh.scale.setScalar(Math.max(0.1, sp.life * 3.5));
+            }
+        }
+
+        function updateHudCounters() {
+            hpDisplay.textContent = Math.floor(player.hp);
+            armorDisplay.textContent = Math.floor(player.armor);
+            ammoMagDisplay.textContent = String(ammoInMag).padStart(2, '0');
+            ammoReserveDisplay.textContent = ammoReserve;
+            robotsLeftHud.textContent = totalRobotsCount - destroyedRobotsCount;
+            robotsTotalHud.textContent = totalRobotsCount;
+        }
+
+        function updateTimestampHud() {
+            const mins = String(Math.floor(roundElapsedTime / 60)).padStart(2, '0');
+            const secs = String(Math.floor(roundElapsedTime % 60)).padStart(2, '0');
+            const ms = String(Math.floor((roundElapsedTime % 1) * 99)).padStart(2, '0');
+            recTimestamp.textContent = `${mins}:${secs}:${ms}`;
+        }
+
+        /**
+         * ============================================================================
+         * 15. ТАКТИЧЕСКИЙ РАДАР (С ОТОБРАЖЕНИЕМ БЕЗОПАСНЫХ ЗОН)
+         * ============================================================================
+         */
+        function drawMinimap() {
+            if (gameState !== 'PLAYING') return;
+            const w = minimapCanvas.width;
+            const h = minimapCanvas.height;
+            minimapCtx.clearRect(0, 0, w, h);
+
+            const cellPx = w / mazeSize;
+
+            for (let z = 0; z < mazeSize; z++) {
+                for (let x = 0; x < mazeSize; x++) {
+                    if (mazeGrid[z][x] === 1) {
+                        minimapCtx.fillStyle = '#334155';
+                    } else if (isCellSafeZone(x, z)) {
+                        minimapCtx.fillStyle = '#065f46'; // Зелёная отметка безопасной зоны
+                    } else {
+                        minimapCtx.fillStyle = '#0f172a';
+                    }
+                    minimapCtx.fillRect(x * cellPx, z * cellPx, Math.ceil(cellPx), Math.ceil(cellPx));
+                }
+            }
+
+            // Позиция игрока
+            const px = (player.pos.x / CELL_SIZE) * cellPx;
+            const pz = (player.pos.z / CELL_SIZE) * cellPx;
+
+            minimapCtx.save();
+            minimapCtx.translate(px, pz);
+            minimapCtx.rotate(-player.yaw);
+
+            minimapCtx.fillStyle = 'rgba(255, 157, 0, 0.25)';
+            minimapCtx.beginPath();
+            minimapCtx.moveTo(0, 0);
+            minimapCtx.arc(0, 0, cellPx * 2.5, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55);
+            minimapCtx.closePath();
+            minimapCtx.fill();
+
+            minimapCtx.fillStyle = '#ffaa00';
+            minimapCtx.beginPath();
+            minimapCtx.arc(0, 0, 3.2, 0, Math.PI * 2);
+            minimapCtx.fill();
+            minimapCtx.restore();
+        }
+
+        /**
+         * ============================================================================
+         * 16. УПРАВЛЕНИЕ СОСТОЯНИЯМИ (ГЛАВНОЕ МЕНЮ -> ИГРА -> ПАУЗА -> ФИНАЛ)
+         * ============================================================================
+         */
+        function startNewGame() {
+            audio.init();
+            audio.playHevBlip();
+            buildNewOperationWorld();
+
+            mainMenuScreen.classList.add('hidden');
+            pauseMenuScreen.classList.add('hidden');
+            endRoundScreen.classList.add('hidden');
+            hevHud.classList.remove('hidden');
+
+            gameState = 'PLAYING';
+            try {
+                canvas.requestPointerLock();
+            } catch (e) {}
+        }
+
+        function resumeGame() {
+            if (gameState !== 'PAUSED') return;
+            audio.playHevBlip(880, 1100);
+            pauseMenuScreen.classList.add('hidden');
+            gameState = 'PLAYING';
+            try {
+                canvas.requestPointerLock();
+            } catch (e) {}
+        }
+
+        function returnToMainMenu() {
+            gameState = 'MAIN_MENU';
+            if (document.pointerLockElement === canvas) {
+                document.exitPointerLock();
+            }
+            hevHud.classList.add('hidden');
+            pauseMenuScreen.classList.add('hidden');
+            endRoundScreen.classList.add('hidden');
+            damageOverlay.style.opacity = '0';
+            mainMenuScreen.classList.remove('hidden');
+        }
+
+        function endRound(isVictory) {
+            gameState = 'GAME_OVER';
+            if (document.pointerLockElement === canvas) {
+                document.exitPointerLock();
+            }
+            hevHud.classList.add('hidden');
+            pauseMenuScreen.classList.add('hidden');
+            endRoundScreen.classList.remove('hidden');
+
+            const badge = document.getElementById('endRoundBadge');
+            const title = document.getElementById('endRoundTitle');
+            const desc = document.getElementById('endRoundDesc');
+
+            if (isVictory) {
+                audio.playHevBlip(880, 1480);
+                badge.textContent = 'СЕКТОР ПОЛНОСТЬЮ ЗАЧИЩЕН';
+                badge.className = 'inline-block px-3 py-1 rounded text-xs font-mono font-bold mb-3 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                title.textContent = 'ОПЕРАЦИЯ УСПЕШНО ЗАВЕРШЕНА';
+                desc.textContent = 'Все боевые роботы в секторе нейтрализованы. Периметр под контролем.';
+            } else {
+                audio.playHevBlip(320, 220);
+                badge.textContent = 'КРИТИЧЕСКОЕ ПОВРЕЖДЕНИЕ КОСТЮМА';
+                badge.className = 'inline-block px-3 py-1 rounded text-xs font-mono font-bold mb-3 bg-red-500/20 text-red-300 border border-red-500/40';
+                title.textContent = 'АГЕНТ ВЫВЕДЕН ИЗ СТРОЯ';
+                desc.textContent = 'Системы жизнеобеспечения костюма H.E.V. отказали в ходе боя.';
+            }
+
+            document.getElementById('endStatsKills').textContent = `${destroyedRobotsCount} / ${totalRobotsCount}`;
+            const mins = String(Math.floor(roundElapsedTime / 60)).padStart(2, '0');
+            const secs = String(Math.floor(roundElapsedTime % 60)).padStart(2, '0');
+            document.getElementById('endStatsTime').textContent = `${mins}:${secs}`;
+        }
+
+        function setupEvents() {
+            // Выбор масштаба сектора в Главном Меню
+            document.querySelectorAll('.sector-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedSectorKey = btn.dataset.sector;
+                    document.querySelectorAll('.sector-btn').forEach(b => {
+                        if (b.dataset.sector === selectedSectorKey) {
+                            b.className = 'sector-btn py-2 px-2 rounded text-xs font-bold border border-amber-500 bg-amber-500/20 text-amber-300 transition cursor-pointer';
+                        } else {
+                            b.className = 'sector-btn py-2 px-2 rounded text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer';
+                        }
+                    });
+                });
+            });
+
+            // Синхронизация ползунков чувствительности мыши (Главное меню <-> Пауза)
+            const mainSensSlider = document.getElementById('mainSensSlider');
+            const pauseSensSlider = document.getElementById('pauseSensSlider');
+            const mainSensVal = document.getElementById('mainSensVal');
+            const pauseSensVal = document.getElementById('pauseSensVal');
+
+            function syncSensitivity(val) {
+                const num = parseFloat(val);
+                player.sensitivity = num * 0.0010;
+                mainSensSlider.value = num;
+                pauseSensSlider.value = num;
+                mainSensVal.textContent = num.toFixed(1);
+                pauseSensVal.textContent = num.toFixed(1);
+            }
+            mainSensSlider.addEventListener('input', e => syncSensitivity(e.target.value));
+            pauseSensSlider.addEventListener('input', e => syncSensitivity(e.target.value));
+
+            // Переключатели качества графики
+            document.querySelectorAll('.quality-btn').forEach(btn => {
+                btn.addEventListener('click', () => applyQualityPreset(btn.dataset.quality));
+            });
+
+            // Кнопка тактического оверлея камеры в меню паузы
+            const toggleCamOverlayBtn = document.getElementById('toggleCamOverlayBtn');
+            let camOverlayEnabled = true;
+            toggleCamOverlayBtn.addEventListener('click', () => {
+                camOverlayEnabled = !camOverlayEnabled;
+                bodycamLensOverlay.style.display = camOverlayEnabled ? 'block' : 'none';
+                toggleCamOverlayBtn.textContent = camOverlayEnabled ? 'ВКЛ' : 'ВЫКЛ';
+            });
+
+            // Кнопки навигации меню
+            document.getElementById('startOperationBtn').addEventListener('click', startNewGame);
+            document.getElementById('resumeBtn').addEventListener('click', resumeGame);
+            document.getElementById('quitToMainBtn').addEventListener('click', returnToMainMenu);
+            document.getElementById('endToMainBtn').addEventListener('click', returnToMainMenu);
+
+            // Автоматический переход в Меню Паузы при освобождении курсора (ESC) во время игры
+            document.addEventListener('pointerlockchange', () => {
+                isPointerLocked = (document.pointerLockElement === canvas);
+                if (!isPointerLocked && gameState === 'PLAYING') {
+                    gameState = 'PAUSED';
+                    Object.keys(keys).forEach(k => keys[k] = false);
+                    isFiring = false;
+                    isAiming = false;
+                    pauseMenuScreen.classList.remove('hidden');
+                }
+            });
+
+            // Обзор мышью без инверсии и задержек + лёгкий тактический sway оружия
+            document.addEventListener('mousemove', (e) => {
+                if (gameState !== 'PLAYING' || !isPointerLocked) return;
+                const zoomMult = isAiming ? 0.65 : 1.0;
+                const dx = e.movementX * player.sensitivity * zoomMult;
+                const dy = e.movementY * player.sensitivity * zoomMult;
+
+                player.yaw -= dx;
+                player.pitch -= dy;
+
+                const maxPitch = Math.PI / 2 - 0.05;
+                player.pitch = Math.max(-maxPitch, Math.min(maxPitch, player.pitch));
+
+                // Лёгкая, быстрая инерция оружия (Ready or Not style)
+                weaponSwayYaw = Math.max(-0.07, Math.min(0.07, weaponSwayYaw - dx * 0.45));
+                weaponSwayPitch = Math.max(-0.06, Math.min(0.06, weaponSwayPitch - dy * 0.45));
+            });
+
+            document.addEventListener('mousedown', (e) => {
+                if (gameState !== 'PLAYING' || !isPointerLocked) return;
+                if (e.button === 0) isFiring = true;
+                if (e.button === 2) isAiming = true;
+            });
+
+            document.addEventListener('mouseup', (e) => {
+                if (e.button === 0) isFiring = false;
+                if (e.button === 2) isAiming = false;
+            });
+
+            document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+            document.addEventListener('keydown', (e) => {
+                if (e.code in keys) keys[e.code] = true;
+
+                if (gameState === 'PLAYING' && isPointerLocked) {
+                    if (e.code === 'KeyR') {
+                        startReload();
+                    }
+                    if (e.code === 'KeyF') {
+                        isFlashlightOn = !isFlashlightOn;
+                        flashlight.visible = isFlashlightOn;
+                        flashlightBadge.textContent = isFlashlightOn ? 'ФОНАРЬ [F]: ВКЛ' : 'ФОНАРЬ [F]: ВЫКЛ';
+                        flashlightBadge.className = isFlashlightOn ? 'text-emerald-400 font-bold' : 'text-amber-400';
+                        audio.playFlashlightClick();
+                    }
+                    // ПРИМЕЧАНИЕ: Клавиши перегенерации лабиринта полностью удалены из игры!
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                if (e.code in keys) keys[e.code] = false;
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 17. ГЛАВНЫЙ ИГРОВОЙ ЦИКЛ
+         * ============================================================================
+         */
+        let lastTime = performance.now();
+        let frameCount = 0;
+        let fpsTimer = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const now = performance.now();
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            frameCount++;
+            fpsTimer += dt;
+            if (fpsTimer >= 0.5) {
+                fpsCounter.textContent = Math.round(frameCount / fpsTimer);
+                frameCount = 0;
+                fpsTimer = 0;
+            }
+
+            if (gameState === 'PLAYING') {
+                updatePlayer(dt);
+                updateRobots(dt);
+                updatePickups(dt);
+                updatePools(dt);
+                drawMinimap();
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            initEngine();
+            animate();
+        };
+    </script>
+</body>
+</html>

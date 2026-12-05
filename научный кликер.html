@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Научный кликер: Космическое путешествие</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        spaceBg: '#090d16',
+                        cardBg: '#131b2e',
+                        accentGlow: '#38bdf8',
+                        accentPurple: '#a855f7'
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        /* Custom Glowing & Animation Effects */
+        .glow-btn {
+            box-shadow: 0 0 25px rgba(56, 189, 248, 0.4);
+            transition: all 0.2s ease-in-out;
+        }
+        .glow-btn:hover {
+            box-shadow: 0 0 35px rgba(56, 189, 248, 0.7);
+            transform: scale(1.03);
+        }
+        .glow-btn:active {
+            transform: scale(0.97);
+        }
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.05); }
+        }
+        .animate-pulse-slow {
+            animation: pulse-slow 8s infinite ease-in-out;
+        }
+        @keyframes float-star {
+            0% { transform: translateY(0px) rotate(0deg); opacity: 0.2; }
+            50% { transform: translateY(-20px) rotate(180deg); opacity: 0.8; }
+            100% { transform: translateY(0px) rotate(360deg); opacity: 0.2; }
+        }
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: float-star linear infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative selection:bg-sky-500 selection:text-white">
+
+    <!-- Background Starfield Animation Container -->
+    <div id="starfield" class="absolute inset-0 overflow-hidden pointer-events-none z-0"></div>
+
+    <!-- Nebula Glow Orbs -->
+    <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-purple-900/20 rounded-full blur-3xl pointer-events-none animate-pulse-slow z-0"></div>
+    <div class="absolute bottom-1/3 right-1/4 w-80 h-80 bg-sky-900/20 rounded-full blur-3xl pointer-events-none animate-pulse-slow z-0" style="animation-delay: 3s;"></div>
+
+    <!-- Header Section -->
+    <header class="relative z-10 w-full py-6 px-4 text-center border-b border-slate-800/60 backdrop-blur-md bg-spaceBg/60">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-wider bg-gradient-to-r from-sky-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">
+            🌌 НАУЧНЫЙ КЛИКЕР
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">Открывай тайны вселенной по одному клику</p>
+    </header>
+
+    <!-- Main Content Area with Subject Progress Dashboard -->
+    <main class="relative z-10 flex-grow flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 px-4 py-8 max-w-6xl mx-auto w-full">
+
+        <!-- Left Sidebar: Subject Progress Chart / Bars -->
+        <div class="w-full lg:w-80 bg-cardBg/80 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-5 shadow-xl flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                    Прогресс предметов
+                </h2>
+                <span id="totalDiscovered" class="text-xs font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-md border border-sky-500/20">0 / 25</span>
+            </div>
+            
+            <div id="subjectProgressList" class="flex flex-col gap-3.5">
+                <!-- Dynamically populated progress bars for subjects -->
+            </div>
+        </div>
+
+        <!-- Central Gameplay Section -->
+        <div class="flex-grow flex flex-col items-center justify-center max-w-xl w-full">
+
+            <!-- Score Board Card -->
+            <div class="w-full bg-cardBg/80 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-6 shadow-2xl mb-6 text-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-sky-500 to-purple-500"></div>
+                <span class="text-xs uppercase tracking-widest text-slate-400 font-semibold">Очки познания</span>
+                <div id="counter" class="text-5xl sm:text-7xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-300 to-white my-2 transition-all duration-300">
+                    0
+                </div>
+                <div class="flex justify-center items-center gap-2 mt-3">
+                    <button id="resetBtn" class="px-3 py-1.5 text-xs font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded-lg hover:bg-rose-500/20 transition-all cursor-pointer flex items-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        Сбросить прогресс
+                    </button>
+                </div>
+            </div>
+
+            <!-- Clicker Action Button -->
+            <div class="w-full flex justify-center mb-8">
+                <button id="clickBtn" class="glow-btn relative w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-gradient-to-br from-sky-500 via-indigo-600 to-purple-700 flex flex-col items-center justify-center text-white cursor-pointer select-none group border-4 border-sky-300/30">
+                    <div class="absolute inset-2 rounded-full border border-white/20 pointer-events-none group-hover:scale-105 transition-transform"></div>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 sm:w-16 sm:h-16 mb-2 text-sky-100 group-hover:rotate-12 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                    </svg>
+                    <span class="text-lg sm:text-xl font-bold tracking-wide">КЛИКНУТЬ</span>
+                    <span class="text-xs text-sky-200/80 font-medium">+1 Очко знания</span>
+                </button>
+            </div>
+
+            <!-- Fact Display Card -->
+            <div class="w-full bg-cardBg/80 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-6 shadow-xl relative transition-all duration-300">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Случайный факт</h2>
+                    </div>
+                    <!-- Subject Tag -->
+                    <span id="factTag" class="text-xs font-semibold px-3 py-1 rounded-full bg-sky-500/10 text-sky-300 border border-sky-500/25 transition-all">
+                        Астрономия
+                    </span>
+                </div>
+                <p id="factText" class="text-sm sm:text-base text-slate-200 leading-relaxed min-h-[4rem] flex items-center">
+                    Нажимайте кнопку выше, чтобы открыть первый удивительный факт из мира школьных наук!
+                </p>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 w-full py-4 text-center text-xs text-slate-500 border-t border-slate-800/60 bg-spaceBg/60">
+        Школьная наука в увлекательном формате • 2026
+    </footer>
+
+    <!-- JavaScript Application Code -->
+    <script>
+        // Database of at least 25 facts spanning Chemistry, Mathematics, Physics, Biology, Astronomy, and Geography
+        const scientificFacts = [
+            // Астрономия
+            { id: 0, subject: "Астрономия", color: "bg-purple-500/10 text-purple-300 border-purple-500/25", barColor: "bg-purple-500", text: "Один год на Венере (время полного оборота вокруг Солнца) длится меньше, чем один венерианский день (оборот вокруг оси)." },
+            { id: 1, subject: "Астрономия", color: "bg-purple-500/10 text-purple-300 border-purple-500/25", barColor: "bg-purple-500", text: "Солнце составляет около 99.86% общей массы всей Солнечной системы." },
+            { id: 2, subject: "Астрономия", color: "bg-purple-500/10 text-purple-300 border-purple-500/25", barColor: "bg-purple-500", text: "Свет от Солнца до Земли идет примерно 8 минут и 20 секунд." },
+            { id: 3, subject: "Астрономия", color: "bg-purple-500/10 text-purple-300 border-purple-500/25", barColor: "bg-purple-500", text: "Нейтронные звезды настолько плотные, что одна чайная ложка их вещества весит около 6 миллиардов тонн." },
+            
+            // Физика
+            { id: 4, subject: "Физика", color: "bg-sky-500/10 text-sky-300 border-sky-500/25", barColor: "bg-sky-500", text: "Скорость света в вакууме является фундаментальной константой и составляет ровно 299 792 458 метров в секунду." },
+            { id: 5, subject: "Физика", color: "bg-sky-500/10 text-sky-300 border-sky-500/25", barColor: "bg-sky-500", text: "Звук распространяется в воде почти в 4.3 раза быстрее, чем в воздухе." },
+            { id: 6, subject: "Физика", color: "bg-sky-500/10 text-sky-300 border-sky-500/25", barColor: "bg-sky-500", text: "Молния в среднем в пять раз горячее поверхности Солнца, нагревая воздух до 30 000 градусов Цельсия." },
+            { id: 7, subject: "Физика", color: "bg-sky-500/10 text-sky-300 border-sky-500/25", barColor: "bg-sky-500", text: "Чистая вода может оставаться жидкой при температуре ниже нуля (до -42°C) в состоянии переохлаждения, если в ней нет центров кристаллизации." },
+
+            // Химия
+            { id: 8, subject: "Химия", color: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25", barColor: "bg-emerald-500", text: "Ртуть — единственный металл, который находится в жидком агрегатном состоянии при комнатной температуре." },
+            { id: 9, subject: "Химия", color: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25", barColor: "bg-emerald-500", text: "Алмаз и графит состоят из абсолютно одинакового химического элемента — углерода, но имеют разную кристаллическую решетку." },
+            { id: 10, subject: "Химия", color: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25", barColor: "bg-emerald-500", text: "Вода — одно из немногих веществ на Земле, которое расширяется при замерзании, а не сжимается." },
+            { id: 11, subject: "Химия", color: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25", barColor: "bg-emerald-500", text: "Золото настолько инертно, что оно не тускнеет и не окисляется на воздухе тысячелетиями." },
+
+            // Биология
+            { id: 12, subject: "Биология", color: "bg-emerald-600/10 text-emerald-400 border-emerald-600/25", barColor: "bg-emerald-600", text: "ДНК человека совпадает с ДНК шимпанзе примерно на 98.8%." },
+            { id: 13, subject: "Биология", color: "bg-emerald-600/10 text-emerald-400 border-emerald-600/25", barColor: "bg-emerald-600", text: "Синий кит — самое крупное животное, когда-либо жившее на Земле; его язык весит больше, чем целый взрослый слон." },
+            { id: 14, subject: "Биология", color: "bg-emerald-600/10 text-emerald-400 border-emerald-600/25", barColor: "bg-emerald-600", text: "У медуз вида Turritopsis dohrnii есть уникальная способность к биологическому бессмертию — они могут возвращаться к фазе полипа." },
+            { id: 15, subject: "Биология", color: "bg-emerald-600/10 text-emerald-400 border-emerald-600/25", barColor: "bg-emerald-600", text: "Деревья общаются друг с другом под землей через грибную сеть, которую биологи называют «микоризной» или «Вай-Фай леса»." },
+
+            // Математика
+            { id: 16, subject: "Математика", color: "bg-amber-500/10 text-amber-300 border-amber-500/25", barColor: "bg-amber-500", text: "Число «Пи» (π) бесконечно, и в его десятичной записи никогда не повторяется определенная последовательность цифр до бесконечности." },
+            { id: 17, subject: "Математика", color: "bg-amber-500/10 text-amber-300 border-amber-500/25", barColor: "bg-amber-500", text: "Ноль (0) — единственное действительное число, которое нельзя записать римскими цифрами." },
+            { id: 18, subject: "Математика", color: "bg-amber-500/10 text-amber-300 border-amber-500/25", barColor: "bg-amber-500", text: "Если сложить все числа от 1 до 100 по порядку, то в сумме получится ровно 5050." },
+            { id: 19, subject: "Математика", color: "bg-amber-500/10 text-amber-300 border-amber-500/25", barColor: "bg-amber-500", text: "Лента Мёбиуса имеет всего одну сторону и всего один край, из-за чего муравей может проползти по ней, не пересекая ребро." },
+
+            // География
+            { id: 20, subject: "География", color: "bg-blue-500/10 text-blue-300 border-blue-500/25", barColor: "bg-blue-500", text: "Тихий океан настолько велик, что на его территории можно свободно разместить все материки планеты одновременно." },
+            { id: 21, subject: "География", color: "bg-blue-500/10 text-blue-300 border-blue-500/25", barColor: "bg-blue-500", text: "Пустыня Сахара является крупнейшей жаркой пустыней мира, но в древности она была покрыта пышной растительностью и озерами." },
+            { id: 22, subject: "География", color: "bg-blue-500/10 text-blue-300 border-blue-500/25", barColor: "bg-blue-500", text: "Самая глубокая точка Мирового океана — Марианская впадина — уходит на глубину почти 11 километров." },
+            { id: 23, subject: "География", color: "bg-blue-500/10 text-blue-300 border-blue-500/25", barColor: "bg-blue-500", text: "Озеро Байкал содержит около 20% всей незамерзающей поверхностной пресной воды на Земле." },
+            { id: 24, subject: "География", color: "bg-blue-500/10 text-blue-300 border-blue-500/25", barColor: "bg-blue-500", text: "Австралия шире, чем Луна: диаметр Луны составляет около 3474 км, а ширина материка Австралия — около 4000 км." }
+        ];
+
+        // Ensure array length meets requirement of at least 25 facts
+        console.assert(scientificFacts.length >= 25, "Количество фактов должно быть не менее 25");
+
+        // Compute unique subjects and their max counts
+        const subjectTotals = {};
+        scientificFacts.forEach(f => {
+            subjectTotals[f.subject] = (subjectTotals[f.subject] || 0) + 1;
+        });
+
+        // Application State
+        let clickCount = parseInt(localStorage.getItem('science_clicks')) || 0;
+        let discoveredFacts = JSON.parse(localStorage.getItem('science_discovered')) || [];
+        let lastFactIndex = -1;
+
+        // DOM Elements
+        const counterEl = document.getElementById('counter');
+        const clickBtn = document.getElementById('clickBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const factTextEl = document.getElementById('factText');
+        const factTagEl = document.getElementById('factTag');
+        const starfieldEl = document.getElementById('starfield');
+        const subjectProgressListEl = document.getElementById('subjectProgressList');
+        const totalDiscoveredEl = document.getElementById('totalDiscovered');
+
+        // Initialize Background Starfield
+        function createStarfield() {
+            const starCount = 40;
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 2.5 + 1;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.top = `${Math.random() * 100}%`;
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.animationDuration = `${Math.random() * 6 + 4}s`;
+                star.style.animationDelay = `${Math.random() * 5}s`;
+                starfieldEl.appendChild(star);
+            }
+        }
+
+        // Render Subject Progress Dashboard Bars
+        function renderSubjectProgress() {
+            subjectProgressListEl.innerHTML = '';
+            
+            // Calculate counts per subject from discovered facts
+            const discoveredCounts = {};
+            discoveredCounts['Астрономия'] = 0;
+            discoveredCounts['Физика'] = 0;
+            discoveredCounts['Химия'] = 0;
+            discoveredCounts['Биология'] = 0;
+            discoveredCounts['Математика'] = 0;
+            discoveredCounts['География'] = 0;
+
+            discoveredFacts.forEach(id => {
+                const fact = scientificFacts.find(f => f.id === id);
+                if (fact) {
+                    discoveredCounts[fact.subject] = (discoveredCounts[fact.subject] || 0) + 1;
+                }
+            });
+
+            // Update total counter badge
+            totalDiscoveredEl.textContent = `${discoveredFacts.length} / ${scientificFacts.length}`;
+
+            // Create progress bars for each subject
+            Object.keys(subjectTotals).forEach(subject => {
+                const total = subjectTotals[subject];
+                const current = discoveredCounts[subject] || 0;
+                const percent = Math.round((current / total) * 100);
+
+                // Find color theme for bar
+                const sampleFact = scientificFacts.find(f => f.subject === subject);
+                const barColorClass = sampleFact ? sampleFact.barColor : 'bg-sky-500';
+
+                const container = document.createElement('div');
+                container.className = 'flex flex-col gap-1.5';
+
+                container.innerHTML = `
+                    <div class="flex justify-between text-xs font-medium">
+                        <span class="text-slate-300">${subject}</span>
+                        <span class="text-slate-400">${current} / ${total} (${percent}%)</span>
+                    </div>
+                    <div class="w-full bg-slate-800/80 rounded-full h-2 overflow-hidden p-0.5 border border-slate-700/50">
+                        <div class="${barColorClass} h-full rounded-full transition-all duration-500 ease-out" style="width: ${percent}%"></div>
+                    </div>
+                `;
+                subjectProgressListEl.appendChild(container);
+            });
+        }
+
+        // Update counter UI display and persistence
+        function updateCounterDisplay() {
+            counterEl.textContent = clickCount.toLocaleString();
+            localStorage.setItem('science_clicks', clickCount);
+            localStorage.setItem('science_discovered', JSON.stringify(discoveredFacts));
+            renderSubjectProgress();
+        }
+
+        // Get a random fact ensuring no consecutive repeats
+        function getRandomFact() {
+            let randomIndex;
+            do {
+                randomIndex = Math.floor(Math.random() * scientificFacts.length);
+            } while (randomIndex === lastFactIndex && scientificFacts.length > 1);
+
+            lastFactIndex = randomIndex;
+            const fact = scientificFacts[randomIndex];
+
+            // Record fact as discovered if not already included
+            if (!discoveredFacts.includes(fact.id)) {
+                discoveredFacts.push(fact.id);
+            }
+
+            return fact;
+        }
+
+        // Display new fact with a smooth transition
+        function showNewFact() {
+            const fact = getRandomFact();
+            
+            // Fade out effect
+            factTextEl.style.opacity = '0';
+            factTagEl.style.opacity = '0';
+
+            setTimeout(() => {
+                factTextEl.textContent = fact.text;
+                factTagEl.textContent = fact.subject;
+                
+                // Update tag badge styling classes
+                factTagEl.className = `text-xs font-semibold px-3 py-1 rounded-full border transition-all ${fact.color}`;
+
+                // Fade in effect
+                factTextEl.style.opacity = '1';
+                factTagEl.style.opacity = '1';
+            }, 150);
+        }
+
+        // Click Event Handler
+        clickBtn.addEventListener('click', (e) => {
+            clickCount++;
+            showNewFact();
+            updateCounterDisplay();
+
+            // Create floating +1 animation indicator
+            const rect = clickBtn.getBoundingClientRect();
+            const indicator = document.createElement('div');
+            indicator.textContent = '+1';
+            indicator.className = 'absolute text-sky-400 font-extrabold text-lg pointer-events-none transition-all duration-700 ease-out z-30';
+            
+            // Position relative to click button center or click coordinates
+            const x = e.clientX || (rect.left + rect.width / 2);
+            const y = e.clientY || (rect.top + rect.height / 2);
+            
+            indicator.style.left = `${x - 10}px`;
+            indicator.style.top = `${y - 20}px`;
+            document.body.appendChild(indicator);
+
+            // Animate upward and fade out
+            requestAnimationFrame(() => {
+                indicator.style.transform = 'translateY(-50px) scale(1.2)';
+                indicator.style.opacity = '0';
+            });
+
+            setTimeout(() => {
+                indicator.remove();
+            }, 700);
+        });
+
+        // Reset Button Handler
+        resetBtn.addEventListener('click', () => {
+            if (clickCount === 0 && discoveredFacts.length === 0) return;
+            clickCount = 0;
+            discoveredFacts = [];
+            updateCounterDisplay();
+            factTextEl.textContent = "Счетчик и шкалы прогресса обнулены! Нажимайте кнопку снова, чтобы продолжить научное путешествие.";
+            factTagEl.textContent = "Система";
+            factTagEl.className = "text-xs font-semibold px-3 py-1 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/25 transition-all";
+            lastFactIndex = -1;
+        });
+
+        // Initialize App on Window Load
+        window.onload = function() {
+            createStarfield();
+            renderSubjectProgress();
+            updateCounterDisplay();
+            // Set initial transition styles for smooth fact switching
+            factTextEl.style.transition = 'opacity 0.15s ease-in-out';
+            factTagEl.style.transition = 'opacity 0.15s ease-in-out';
+        };
+    </script>
+</body>
+</html>
